@@ -11,6 +11,9 @@ configMapGenerator:
   - name: recyclarr-configmap
     files:
       - recyclarr.yaml=./resources/recyclarr.yaml
+  - name: recyclarr-settings-configmap
+    files:
+      - settings.yml=./resources/settings.yaml
   - name: sonarr-v4-custom-formats-web-1080p-720p-configmap
     files:
       - sonarr-v4-custom-formats-web-1080p-720p.yaml=./resources/sonarr-v4-custom-formats-web-1080p-720p.yaml
