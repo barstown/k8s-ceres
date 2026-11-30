@@ -71,7 +71,7 @@ spec:
           app:
             image: *image
             env:
-              ND_AGENTS: "audiomuseai,apple-music,deezer,lastfm,listenbrainz"
+              ND_AGENTS: "audiomuseai,apple-music,deezer,listenbrainz"
               ND_ENABLEINSIGHTSCOLLECTOR: false
               ND_LOGLEVEL: info
               ND_LYRICSPRIORITY: ".ttml,.yaml,.yml,.elrc,.lrc,.srt,.txt,embedded,nd-lyrics"
