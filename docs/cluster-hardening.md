@@ -10,7 +10,7 @@ The cluster is 6 Talos v1.14.6 nodes (3 control plane, 3 workers) on 10.0.50.0/2
 | --- | --- | --- |
 | Pod-to-pod access | Default deny in 39 namespaces; Flux's own policies in `flux-system` | 4 platform namespaces with running pods are unrestricted |
 | Traffic between nodes | WireGuard between pods | Host-network traffic plain text (`nodeEncryption` beta) |
-| App login | authentik forward auth on 9 apps | OIDC apps still use their own login |
+| App login | authentik forward auth on 16 routes | OIDC apps still use their own login |
 | Edge | CrowdSec bouncer on `envoy-external` | Covers the external gateway only |
 | Pod security | Talos PodSecurity admission; `kube-system` privileged | Not reviewed per namespace |
 | Visibility | Hubble with UI, metrics and a policy drop alert | None for now |
@@ -149,13 +149,15 @@ Put authentik in front of apps so there is one login, with MFA and group-based a
 - Keep `/api` paths that use API keys outside the proxy, and set each app's own auth to External.
 - Fail closed: no `failOpen` on these policies.
 
-Done so far: Changedetection, Hubble UI and the media stack (Sonarr, Radarr, Lidarr, Prowlarr, SABnzbd, Kapowarr, Tautulli).
+Done so far: Changedetection, Hubble UI, the media stack (Sonarr, Radarr, Lidarr, Prowlarr, SABnzbd, Kapowarr, Tautulli), the Flux Operator UI, VictoriaMetrics (vmsingle, vmalert, Alertmanager), VictoriaLogs, Zigbee2MQTT and AudioMuse-AI.
 
-- Providers, applications and group bindings are managed by the authentik blueprint `kubernetes/apps/authentik/authentik/app/resources/ceres-access.yaml`. Apps are bound to `home-users`, except Hubble, which is `authentik Admins` only. Users and group membership stay in the UI.
+- Providers, applications and group bindings are managed by the authentik blueprint `kubernetes/apps/authentik/authentik/app/resources/ceres-access.yaml`. Apps are bound to `home-users`, except Hubble, Flux, VictoriaMetrics and VictoriaLogs, which are `authentik Admins` only. Users and group membership stay in the UI.
 - Each HTTPRoute has named `api` and `app` rules, and the `SecurityPolicy` targets the `app` rule.
 - Calls between apps go to Services directly and don't pass through authentik.
 - Gatus probes these apps on an API path with an annotation, since `/` now redirects to authentik.
 - Tautulli has no External auth mode. It needs its admin password cleared and HTTP Proxy enabled (`TAUTULLI_HTTP_PROXY`).
+- AudioMuse-AI keeps its own login behind authentik. Its `AUTH_ENABLED=false` turns off auth for every path, API included, and makes every request admin.
+- Routes with no API split (Hubble, Flux, VictoriaMetrics, VictoriaLogs, Zigbee2MQTT, AudioMuse-AI) are protected whole. Their Gatus probes follow the redirect to authentik, so they show authentik is up, not the app.
 
 ### Deferred: Cilium Mutual Authentication
 
@@ -190,7 +192,7 @@ This section only lists questions; we'll review them separately. SPIFFE is the s
 - [x] Put the first app (Changedetection) behind authentik forward auth
 - [x] Put Hubble UI and the media stack behind authentik
 - [ ] Move apps with OIDC support to authentik OIDC
-- [ ] Put the Flux Operator web UI behind authentik (no login today; read-only to anyone on `envoy-internal`)
+- [x] Put the Flux Operator web UI, VictoriaMetrics, VictoriaLogs, Zigbee2MQTT and AudioMuse-AI behind authentik
 - [ ] Review PodSecurity levels per namespace
 - [ ] Review SPIFFE/SPIRE
 - [ ] Revisit Cilium mutual auth once it is out of beta
