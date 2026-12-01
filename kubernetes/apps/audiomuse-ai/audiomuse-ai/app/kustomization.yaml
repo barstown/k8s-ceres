@@ -9,4 +9,5 @@ resources:
   - ./helmrelease.yaml
   - ./ciliumnetworkpolicy.yaml
   - ./ocirepository.yaml
+  - ./securitypolicy.yaml
   - ./secret.sops.yaml

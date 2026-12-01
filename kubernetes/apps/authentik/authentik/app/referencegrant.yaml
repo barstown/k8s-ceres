@@ -33,6 +33,21 @@ spec:
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
       namespace: tautulli
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: flux-system
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: victoria-metrics
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: victoria-logs
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: zigbee2mqtt
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: audiomuse-ai
   to:
     - group: ""
       kind: Service
