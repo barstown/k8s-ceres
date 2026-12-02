@@ -63,6 +63,7 @@ shell = "bash -euo pipefail -c"
 # e.g. `mise run //talos:apply` (or `mise run apply` from inside talos/).
 [monorepo]
 config_roots = ["bootstrap", "kubernetes", "talos"]
+lockfile = true
 
 [settings]
 python.uv_venv_auto = "create|source"
