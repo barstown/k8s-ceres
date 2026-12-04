@@ -55,6 +55,26 @@
       pinDigests: false,
     },
     {
+      description: "Disable digest pinning for the annotated authentik global.image.tag",
+      matchManagers: ["custom.regex"],
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/goauthentik/server"],
+      matchFileNames: ["kubernetes/apps/authentik/authentik/app/helmrelease.yaml"],
+      pinDigests: false,
+    },
+    {
+      description: "Keep the authentik chart and distroless server image in one PR",
+      groupName: "authentik",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/goauthentik/helm-charts/authentik",
+        "ghcr.io/goauthentik/server",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Disable digest pinning for the Flux distribution OCI artifact",
       matchManagers: ["custom.regex"],
       matchDatasources: ["docker"],

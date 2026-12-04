@@ -21,11 +21,16 @@ spec:
                 value: "true"
   values:
     global:
+      image:
+        # renovate: datasource=docker depName=ghcr.io/goauthentik/server
+        tag: 2026.11.0-distroless
       deploymentAnnotations:
         reloader.stakater.com/auto: "true"
       podLabels:
         app.ceres.io/egress-internet: "true"
       env:
+        - name: AUTHENTIK_WEB__BASE_URL
+          value: https://authentik.${SECRET_DOMAIN}
         - name: AUTHENTIK_SECRET_KEY
           valueFrom:
             secretKeyRef:
