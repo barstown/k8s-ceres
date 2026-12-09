@@ -8,7 +8,7 @@ metadata:
     dashboards: grafana
 spec:
   # renovate: datasource=docker depName=docker.io/grafana/grafana
-  version: 13.3.3
+  version: 13.4.0
   config:
     analytics:
       check_for_updates: "false"
@@ -28,8 +28,6 @@ spec:
     plugins:
       plugin_admin_enabled: "false"
       preinstall_auto_update: "false"
-    security:
-      angular_support_enabled: "true"
     server:
       enable_gzip: "true"
   deployment:
