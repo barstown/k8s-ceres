@@ -46,7 +46,7 @@ spec:
                 mkdir -p /data/plugins
                 fetch navidrome/apple-music-plugin "$${APPLE_MUSIC_VERSION}" apple-music.ndp apple-music.ndp
                 fetch NeptuneHub/AudioMuse-AI-NV-plugin "$${AUDIOMUSEAI_VERSION}" audiomuseai.ndp audiomuseai.ndp
-                fetch nenadjokic/navibeat-mixes "$${NAVIBEAT_MIXES_VERSION}" navibeat-mixes-navidrome-0.64.ndp navibeat-mixes.ndp
+                fetch nenadjokic/navibeat-mixes "$${NAVIBEAT_MIXES_VERSION}" navibeat-mixes.ndp navibeat-mixes.ndp
                 fetch J0R6IT0/navidrome-lyrics-plugin "$${ND_LYRICS_VERSION}" nd-lyrics.ndp nd-lyrics.ndp
             securityContext: &securityContext
               allowPrivilegeEscalation: false
