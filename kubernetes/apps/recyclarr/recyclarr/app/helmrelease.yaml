@@ -12,8 +12,14 @@ spec:
   values:
     controllers:
       recyclarr:
-        annotations:
-          reloader.stakater.com/auto: "true"
+        type: cronjob
+        cronjob:
+          schedule: 0 4 * * *
+          timeZone: America/New_York
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 4
+          failedJobsHistory: 2
+          backoffLimit: 0
         pod:
           labels:
             app.ceres.io/egress-internet: "true"
@@ -22,39 +28,9 @@ spec:
             image:
               repository: ghcr.io/recyclarr/recyclarr
               tag: 9.1.0@sha256:65ddc1e37d3c85c19ac2fc0aacffe02595c805264014754060c418c1bf431691
+            args: ["recyclarr", "sync", "--log"]
             env:
               TZ: America/New_York
-            probes:
-              liveness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /livez
-                    port: &management 7983
-                  periodSeconds: 30
-                  timeoutSeconds: 5
-                  failureThreshold: 3
-              readiness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /readyz
-                    port: *management
-                  periodSeconds: 30
-                  timeoutSeconds: 5
-                  failureThreshold: 3
-              startup:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /livez
-                    port: *management
-                  periodSeconds: 10
-                  timeoutSeconds: 5
-                  failureThreshold: 30
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
@@ -77,16 +53,6 @@ spec:
         runAsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
-    service:
-      app:
-        ports:
-          management:
-            port: *management
-    serviceMonitor:
-      app:
-        endpoints:
-          - port: management
-            path: /metrics
     persistence:
       config:
         type: persistentVolumeClaim
