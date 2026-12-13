@@ -1,8 +1,6 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/master/schemas/settings-schema.json
 server:
-  schedule:
-    cron: 0 4 * * *
   logging:
     format: json
     files: false
