@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: envoy-proxy-bouncer
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: envoy-proxy-bouncer
+    spec:
+      url: oci://ghcr.io/kdwils/charts/envoy-proxy-bouncer
+      ref:
+        tag: 0.8.5
   interval: 1h
   values:
     podAnnotations:

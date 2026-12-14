@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: renovate
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: renovate
+    spec:
+      url: oci://ghcr.io/renovatebot/charts/renovate
+      ref:
+        tag: 47.30.3
   interval: 1h
   values:
     env:

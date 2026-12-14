@@ -6,7 +6,10 @@ metadata:
   name: mariadb-operator-crds
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: mariadb-operator-crds
+    spec:
+      url: oci://ghcr.io/mariadb-operator/charts/mariadb-operator-crds
+      ref:
+        tag: 26.10.2
   values: {}

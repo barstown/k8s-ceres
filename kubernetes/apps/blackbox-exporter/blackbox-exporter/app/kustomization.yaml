@@ -6,5 +6,4 @@ resources:
   - ./ciliumnetworkpolicy.yaml
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
-  - ./ocirepository.yaml
   - ./probes.yaml

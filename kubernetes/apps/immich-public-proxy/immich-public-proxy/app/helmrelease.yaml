@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: immich-public-proxy
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: immich-public-proxy
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
   interval: 1h
   values:
     controllers:

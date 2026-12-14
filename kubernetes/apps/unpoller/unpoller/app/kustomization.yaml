@@ -7,4 +7,3 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./ciliumnetworkpolicy.yaml
-  - ./ocirepository.yaml

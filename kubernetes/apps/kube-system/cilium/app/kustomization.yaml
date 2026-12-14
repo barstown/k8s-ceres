@@ -6,7 +6,6 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./httproute.yaml
-  - ./ocirepository.yaml
   - ./prometheusrule.yaml
   - ./securitypolicy.yaml
   - ./networks.yaml

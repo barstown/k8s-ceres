@@ -6,4 +6,3 @@ resources:
   - ./serviceaccount.yaml
   - ./ciliumnetworkpolicy.yaml
   - ./helmrelease.yaml
-  - ./ocirepository.yaml
