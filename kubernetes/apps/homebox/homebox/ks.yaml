@@ -5,9 +5,15 @@ kind: Kustomization
 metadata:
   name: homebox
 spec:
+  dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
   interval: 1h
   path: ./kubernetes/apps/homebox/homebox/app
   postBuild:
+    substitute:
+      APP: homebox
+      CNPG_STORAGE_CLASS: freenas-api-iscsi
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

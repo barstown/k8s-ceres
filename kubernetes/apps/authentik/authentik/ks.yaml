@@ -5,9 +5,18 @@ kind: Kustomization
 metadata:
   name: authentik
 spec:
+  dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
   interval: 1h
   path: ./kubernetes/apps/authentik/authentik/app
   postBuild:
+    substitute:
+      APP: authentik
+      CNPG_CPU: 30m
+      CNPG_MEMORY: 256Mi
+      CNPG_SIDECAR_MEMORY: 96Mi
+      CNPG_STORAGE_CLASS: freenas-api-iscsi
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

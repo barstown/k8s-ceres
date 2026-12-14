@@ -1,0 +1,24 @@
+---
+# Patch for the Cluster from kubernetes/components/cnpg: adds VectorChord.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: not-used
+spec:
+  bootstrap:
+    initdb:
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS "vchord" CASCADE;
+        - CREATE EXTENSION IF NOT EXISTS "earthdistance" CASCADE;
+  managed:
+    roles:
+      - name: immich
+        superuser: true
+        login: true
+  postgresql:
+    extensions:
+      - name: vchord
+        image:
+          reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-18
+    shared_preload_libraries:
+      - "vchord.so"

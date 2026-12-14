@@ -5,9 +5,15 @@ kind: Kustomization
 metadata:
   name: semaphore
 spec:
+  dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
   interval: 1h
   path: ./kubernetes/apps/semaphore/semaphore/app
   postBuild:
+    substitute:
+      APP: semaphore
+      CNPG_STORAGE_CLASS: freenas-api-iscsi
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

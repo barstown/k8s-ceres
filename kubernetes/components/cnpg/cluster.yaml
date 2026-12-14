@@ -1,25 +1,30 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+# Variables come from the app's Flux Kustomization postBuild.substitute.
+# APP is required; the CNPG_* variables are optional overrides.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: authentik-postgres
+  name: ${APP}-postgres
   annotations:
     cnpg.io/hibernation: "off"
 spec:
-  # https://github.com/cloudnative-pg/postgres-containers/pkgs/container/postgresql/versions?filters%5Bversion_type%5D=tagged
   instances: 2
   affinity:
     enablePodAntiAffinity: true
     podAntiAffinityType: preferred
     topologyKey: kubernetes.io/hostname
-  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie@sha256:4c7059a6c3e560e40347075e8a929c6a62aa3ca87daa0b7d53129f90212de6d5
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql-standard-trixie
+    major: 18
   bootstrap:
     initdb:
-      database: authentik
-      owner: authentik
+      database: ${APP}
+      owner: ${APP}
       secret:
-        name: authentik-db-secret
+        name: ${APP}-db-secret
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
@@ -29,8 +34,8 @@ spec:
   smartShutdownTimeout: 15
   resources:
     requests:
-      cpu: 30m
-      memory: 256Mi
+      cpu: ${CNPG_CPU:=10m}
+      memory: ${CNPG_MEMORY:=128Mi}
   storage:
-    size: 10Gi
-    storageClass: freenas-api-iscsi
+    size: ${CNPG_STORAGE_SIZE:=10Gi}
+    storageClass: ${CNPG_STORAGE_CLASS:=freenas-api-iscsi-postgresql}

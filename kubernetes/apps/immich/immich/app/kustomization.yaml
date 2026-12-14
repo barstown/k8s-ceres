@@ -2,12 +2,15 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+components:
+  - ../../../../components/cnpg
 resources:
-  - ./cluster.yaml
-  - ./objectstore.yaml
-  - ./scheduledbackup.yaml
   - ./persistentvolume.yaml
   - ./persistentvolumeclaim.yaml
   - ./helmrelease.yaml
   - ./ciliumnetworkpolicy.yaml
   - ./secret.sops.yaml
+patches:
+  - path: ./cluster-patch.yaml
+    target:
+      kind: Cluster
