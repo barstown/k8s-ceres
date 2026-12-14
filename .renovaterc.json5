@@ -27,13 +27,6 @@
       pinDigests: false,
     },
     {
-      description: "Disable digest pinning in Helmfile bootstrap resources",
-      matchManagers: ["helmfile"],
-      matchDatasources: ["docker"],
-      matchFileNames: ["/(^|/)0[01]-(apps|crds)\\.ya?ml$/"],
-      pinDigests: false,
-    },
-    {
       description: "Disable digest pinning for CNPG extensions in clusters",
       matchManagers: ["custom.regex"],
       matchDatasources: ["docker"],

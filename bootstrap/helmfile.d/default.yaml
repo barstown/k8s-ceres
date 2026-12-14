@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/helmfile.json
+# Shared release template. The chart, version and values of each release come
+# from its HelmRelease at kubernetes/apps/<namespace>/<name>/app/helmrelease.yaml
+# (override the folder with a `path` label), so bootstrap installs exactly what
+# Flux reconciles later.
+templates:
+  default:
+    chart: '{{ (fromYaml (tpl (readFile "./templates/release.yaml.gotmpl") .)).chart }}'
+    version: '{{ (fromYaml (tpl (readFile "./templates/release.yaml.gotmpl") .)).version }}'
+    values:
+      - ./templates/values.yaml.gotmpl

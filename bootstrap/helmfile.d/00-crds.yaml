@@ -2,39 +2,28 @@
 # yaml-language-server: $schema=https://json.schemastore.org/helmfile.json
 # This helmfile is for extracting and installing Custom Resource Definitions (CRDs) from Helm charts.
 # It is not intended to be used with helmfile apply or helmfile sync.
+#
+# List a chart here when a Flux Kustomization uses its CRDs alongside the
+# HelmRelease that installs them, or when many Kustomizations need them early.
 
 helmDefaults:
   args:
     - --include-crds
     - --no-hooks
 
+bases:
+  - default.yaml
+
+defaultInherit: default
+
 releases:
-  # - name: cloudflare-dns
-  #   namespace: network
-  #   chart: oci://ghcr.io/home-operations/charts-mirror/external-dns
-  #   version: 1.21.1
+  - name: envoy-gateway
+    namespace: network
 
-  # - name: pihole-dns
-  #   namespace: network
-  #   chart: oci://ghcr.io/home-operations/charts-mirror/external-dns
-  #   version: 1.21.1
+  - name: grafana-operator
+    namespace: grafana
+    labels:
+      path: grafana/app
 
-  # - name: envoy-gateway
-  #   namespace: network
-  #   chart: oci://mirror.gcr.io/envoyproxy/gateway-helm
-  #   version: 1.9.0
-
-  # - name: grafana-operator
-  #   namespace: grafana
-  #   chart: oci://ghcr.io/grafana/helm-charts/grafana-operator
-  #   version: 5.25.0
-
-  - name: kube-prometheus-stack
-    namespace: observability
-    chart: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
-    version: 96.2.1
-
-  # - name: prometheus-operator-crds
-  #   namespace: prometheus-operator-crds
-  #   chart: oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds
-  #   version: 31.0.1
+  - name: prometheus-operator-crds
+    namespace: prometheus-operator-crds
