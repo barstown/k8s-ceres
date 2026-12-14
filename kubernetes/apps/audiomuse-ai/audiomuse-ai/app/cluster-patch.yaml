@@ -1,0 +1,15 @@
+---
+# Patch for the Cluster from kubernetes/components/cnpg.
+# The database and owner are named audiomuse, not ${APP}.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: not-used
+spec:
+  bootstrap:
+    initdb:
+      database: audiomuse
+      owner: audiomuse
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS "unaccent";
+        - CREATE EXTENSION IF NOT EXISTS "pg_trgm";

@@ -31,14 +31,14 @@
       matchManagers: ["custom.regex"],
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/pgsty/cnpg/vchord"],
-      matchFileNames: ["/(^|/)cluster\\.ya?ml$/"],
       pinDigests: false,
     },
     {
-      description: "Hold CNPG clusters on PostgreSQL 18 until a planned major upgrade",
+      description: "Keep each ClusterImageCatalog entry on its own PostgreSQL major; add a new entry for a new major",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
-      allowedVersions: "/^18[.-]/",
+      matchUpdateTypes: ["major"],
+      enabled: false,
     },
     {
       description: "Disable digest pinning for the annotated Immich main.image.tag",

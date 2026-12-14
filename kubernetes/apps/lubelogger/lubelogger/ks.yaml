@@ -5,9 +5,15 @@ kind: Kustomization
 metadata:
   name: lubelogger
 spec:
+  dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
   interval: 1h
   path: ./kubernetes/apps/lubelogger/lubelogger/app
   postBuild:
+    substitute:
+      APP: lubelogger
+      CNPG_STORAGE_CLASS: freenas-api-iscsi
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

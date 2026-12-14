@@ -6,7 +6,7 @@ metadata:
   name: rustfs-s3
 spec:
   configuration:
-    destinationPath: s3://k8s-ceres/authentik
+    destinationPath: s3://k8s-ceres/${APP}
     # endpointCA:
     #   name: rustfs-secrets
     #   key: TRUENAS_CA
@@ -25,4 +25,4 @@ spec:
     resources:
       requests:
         cpu: 10m
-        memory: 96Mi
+        memory: ${CNPG_SIDECAR_MEMORY:=64Mi}

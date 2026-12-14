@@ -5,9 +5,16 @@ kind: Kustomization
 metadata:
   name: audiomuse-ai
 spec:
+  dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
   interval: 1h
   path: ./kubernetes/apps/audiomuse-ai/audiomuse-ai/app
   postBuild:
+    substitute:
+      APP: audiomuse-ai
+      CNPG_CPU: 15m
+      CNPG_MEMORY: 256Mi
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

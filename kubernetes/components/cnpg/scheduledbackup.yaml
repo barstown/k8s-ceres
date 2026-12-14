@@ -3,11 +3,11 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
-  name: audiomuse-ai-postgres-backup
+  name: ${APP}-postgres-backup
 spec:
   backupOwnerReference: self
   cluster:
-    name: audiomuse-ai-postgres
+    name: ${APP}-postgres
   immediate: true
   method: plugin
   pluginConfiguration:
