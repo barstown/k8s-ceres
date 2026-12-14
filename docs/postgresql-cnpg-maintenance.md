@@ -78,6 +78,17 @@ Expected result: `REPLICAS` is `0` for all listed Deployments.
 
 Proceed with PostgreSQL image update merge once app scale-down is confirmed.
 
+Clusters get their image from the `postgresql-standard-trixie`
+ClusterImageCatalog (`kubernetes/apps/cnpg-system/cloudnative-pg/catalog/`),
+one entry per PostgreSQL major. Renovate bumps the digest there, so one merge
+rolls every cluster on that major at the same time. Renovate never moves an
+entry to a new major.
+
+For a major upgrade, add the new major to the catalog if it isn't there, then
+move one cluster at a time by patching `spec.imageCatalogRef.major` in that
+app's `kustomization.yaml` (the shared component in `kubernetes/components/cnpg`
+sets `18`). Read the CNPG major upgrade docs for the installed version first.
+
 #### A3) Verify CNPG Clusters Are Healthy
 
 ```bash

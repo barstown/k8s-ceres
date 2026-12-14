@@ -175,7 +175,8 @@ Then delete the leftover zvol and extent on TrueNAS.
 `truenas.lab.internal` resolves to the old address. These use that name rather
 than a PV, so they are unaffected by the PV steps:
 
-- CloudNativePG backups (the five `objectstore.yaml` files, port 30292)
+- CloudNativePG backups (the shared `kubernetes/components/cnpg/objectstore.yaml`,
+  used by all six clusters, port 30292)
 - `talos-backup` (S3 endpoint, port 30292)
 - `blackbox-exporter` probes (DNS, 3260, and 2049)
 

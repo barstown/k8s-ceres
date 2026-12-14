@@ -46,12 +46,12 @@ but it still ends the UI stalls during that window.
 
 | Item | Value | Why |
 | --- | --- | --- |
-| Cluster | `lidarr-postgres`, 2 instances, namespace `lidarr` | Same as the other CNPG apps |
-| PostgreSQL | **18** (`18-standard-trixie`) | Same image as the other clusters. Lidarr's Npgsql 9.x supports 14–18. The wiki only vouches for the SQLite migration on 14–17, so step 6 checks the import closely |
+| Cluster | `lidarr-postgres`, 2 instances, namespace `lidarr` | From the shared component in `kubernetes/components/cnpg`, like the other CNPG apps |
+| PostgreSQL | **18** (`18-standard-trixie`) | From the `postgresql-standard-trixie` ClusterImageCatalog, like the other clusters. Lidarr's Npgsql 9.x supports 14–18. The wiki only vouches for the SQLite migration on 14–17, so step 6 checks the import closely |
 | Storage | 20Gi, `freenas-api-iscsi-postgresql` | 8K volblocksize tuned for PostgreSQL, as `immich` and `audiomuse-ai` use. `lidarr.db` is ~977 MB today |
 | Databases | `lidarr-main` (initdb), `lidarr-log` (CNPG `Database` resource) | Lidarr needs both and won't create them. `initdb` only creates one |
 | Credentials | `lidarr-db-secret` (SOPS) | Same keys as `homebox-db-secret` |
-| Backups | barman-cloud to `s3://k8s-ceres/lidarr`, weekly base backup | Same as `homebox` |
+| Backups | barman-cloud to `s3://k8s-ceres/lidarr`, weekly base backup | From the shared component |
 | Network | Add egress to `cnpg.io/cluster: lidarr-postgres` on 5432 in the Lidarr CiliumNetworkPolicy | Lidarr's policy has egress rules, so anything not listed is denied |
 | Label | `app.ceres.io/depends-on-postgresql: "true"` | So the `pg-apps` tasks in [postgresql-cnpg-maintenance.md](postgresql-cnpg-maintenance.md) include Lidarr |
 
@@ -60,47 +60,62 @@ collected by VictoriaLogs, so there's no reason to migrate `logs.db`.
 
 ## Manifests
 
-All under `kubernetes/apps/lidarr/lidarr/app/`.
+The Cluster, ObjectStore and ScheduledBackup come from the shared component in
+`kubernetes/components/cnpg`, which names everything after the `APP` variable:
+`lidarr-postgres`, `lidarr-db-secret`, `s3://k8s-ceres/lidarr`. The component's
+defaults are in `kubernetes/components/cnpg/cluster.yaml`.
 
-### `cluster.yaml`
+### `kubernetes/apps/lidarr/kustomization.yaml`
+
+Add the `rustfs` component, which supplies the `rustfs-secrets` S3 credentials
+the backups use:
+
+```yaml
+components:
+  - ../../components/network-policy
+  - ../../components/rustfs
+  - ../../components/sops
+```
+
+### `kubernetes/apps/lidarr/lidarr/ks.yaml`
+
+Wait for the image catalog, and set the component's variables. The storage
+class default, `freenas-api-iscsi-postgresql`, is the one we want.
+
+```yaml
+spec:
+  dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
+  postBuild:
+    substitute:
+      APP: lidarr
+      CNPG_CPU: 50m
+      CNPG_MEMORY: 256Mi
+      CNPG_STORAGE_SIZE: 20Gi
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+```
+
+All under `kubernetes/apps/lidarr/lidarr/app/` from here.
+
+### `cluster-patch.yaml`
+
+The component names the initdb database after `APP`. Lidarr's main database is
+`lidarr-main`:
 
 ```yaml
 ---
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+# Patch for the Cluster from kubernetes/components/cnpg.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: lidarr-postgres
-  annotations:
-    cnpg.io/hibernation: "off"
+  name: not-used
 spec:
-  # https://github.com/cloudnative-pg/postgres-containers/pkgs/container/postgresql/versions?filters%5Bversion_type%5D=tagged
-  instances: 2
-  affinity:
-    enablePodAntiAffinity: true
-    podAntiAffinityType: preferred
-    topologyKey: kubernetes.io/hostname
-  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie@sha256:37fdeea29a4d3ed14570f719488ba55bd21e8975eaea864be5ce74d25a9a13de
   bootstrap:
     initdb:
       database: lidarr-main
-      owner: lidarr
-      secret:
-        name: lidarr-db-secret
-  plugins:
-    - name: barman-cloud.cloudnative-pg.io
-      isWALArchiver: true
-      parameters:
-        barmanObjectName: rustfs-s3
-  primaryUpdateMethod: switchover
-  smartShutdownTimeout: 15
-  resources:
-    requests:
-      cpu: 50m
-      memory: 256Mi
-  storage:
-    size: 20Gi
-    storageClass: freenas-api-iscsi-postgresql
 ```
 
 ### `database.yaml`
@@ -118,11 +133,6 @@ spec:
   cluster:
     name: lidarr-postgres
 ```
-
-### `objectstore.yaml` and `scheduledbackup.yaml`
-
-Copy `homebox`'s, changing `destinationPath` to `s3://k8s-ceres/lidarr` and the
-backup's name and cluster to `lidarr-postgres-backup` and `lidarr-postgres`.
 
 ### `secret.sops.yaml`
 
@@ -145,8 +155,19 @@ stringData:
 
 ### `kustomization.yaml`
 
-Add `./cluster.yaml`, `./database.yaml`, `./objectstore.yaml` and
-`./scheduledbackup.yaml`.
+Add the component, `./database.yaml`, and the patch:
+
+```yaml
+components:
+  - ../../../../components/cnpg
+resources:
+  - ./database.yaml
+  # ...existing resources
+patches:
+  - path: ./cluster-patch.yaml
+    target:
+      kind: Cluster
+```
 
 ### `ciliumnetworkpolicy.yaml`
 
