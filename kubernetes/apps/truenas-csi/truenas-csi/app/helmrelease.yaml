@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: truenas-csi
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: truenas-csi
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/truenas-csi
+      ref:
+        tag: 1.4.0
   interval: 1h
   postRenderers:
     - kustomize:

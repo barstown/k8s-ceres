@@ -7,6 +7,5 @@ resources:
   - ./grafanadatasource.yaml
   - ./helmrelease.yaml
   - ./ciliumnetworkpolicy.yaml
-  - ./ocirepository.yaml
   - ./service.yaml
   - ./securitypolicy.yaml

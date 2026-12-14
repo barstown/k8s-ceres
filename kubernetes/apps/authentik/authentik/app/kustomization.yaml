@@ -7,7 +7,6 @@ resources:
   - ./objectstore.yaml
   - ./scheduledbackup.yaml
   - ./helmrelease.yaml
-  - ./ocirepository.yaml
   - ./referencegrant.yaml
   - ./secret.sops.yaml
 configMapGenerator:

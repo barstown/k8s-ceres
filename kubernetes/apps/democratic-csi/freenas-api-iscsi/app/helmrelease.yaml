@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: freenas-api-iscsi
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: freenas-api-iscsi
+    spec:
+      url: oci://ghcr.io/democratic-csi/charts/democratic-csi
+      ref:
+        tag: 0.15.1
   interval: 1h
   postRenderers:
     - kustomize:

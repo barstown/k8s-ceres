@@ -19,10 +19,11 @@
   ignorePaths: ["**/*.sops.*", "**/locks/npm-*/**"],
   packageRules: [
     {
-      description: "Disable digest pinning for Flux OCIRepository resources",
+      description: "Disable digest pinning for HelmRelease OCIRepository chart templates",
       matchManagers: ["flux"],
       matchDatasources: ["docker"],
-      matchFileNames: ["/(^|/)ocirepository\\.ya?ml$/"],
+      matchDepTypes: ["HelmChart"],
+      matchFileNames: ["/(^|/)helmrelease\\.ya?ml$/"],
       pinDigests: false,
     },
     {
