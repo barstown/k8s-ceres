@@ -453,7 +453,12 @@ CNPG creates afterwards, so replacing instances moves them.
 
 All six run two instances, so each has no replica while a clone runs.
 
-1. Change `storage.storageClass` in the app's `cluster.yaml`, commit, and push.
+1. Set `CNPG_STORAGE_CLASS` under `postBuild.substitute` in the app's `ks.yaml`,
+   commit, and push. The Cluster comes from the shared component in
+   `kubernetes/components/cnpg`, which defaults to `freenas-api-iscsi-postgresql`,
+   so `audiomuse-ai` and `immich` need the variable added. Once all six have
+   moved, change the default in `kubernetes/components/cnpg/cluster.yaml` and
+   drop the per-app variables.
    If Flux reports that the CNPG webhook rejected the change, stop and check the
    CNPG docs for the installed version.
 2. Replace the instances, using `immich` as the example:
