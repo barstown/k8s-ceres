@@ -9,4 +9,4 @@ components:
 
 resources:
   - ./namespace.yaml
-  # - ./truenas-csi/ks.yaml
+  - ./truenas-csi/ks.yaml
