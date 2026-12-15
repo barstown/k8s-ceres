@@ -15,10 +15,10 @@ Volumes cannot be handed from one CSI driver to the other. Every volume is
 
 | Path                                                           | Purpose                                                                                                                                                                            |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kubernetes/apps/truenas-csi/kustomization.yaml`               | Creates the namespace. `./truenas-csi/ks.yaml` is commented out, so nothing deploys yet                                                                                            |
+| `kubernetes/apps/truenas-csi/kustomization.yaml`               | Creates the namespace and includes `./truenas-csi/ks.yaml`                                                                                                                         |
 | `kubernetes/apps/truenas-csi/truenas-csi/ks.yaml`              | Flux Kustomization, depends on `snapshot-controller`                                                                                                                               |
 | `kubernetes/apps/truenas-csi/truenas-csi/app/helmrelease.yaml` | Chart source (home-operations `charts-mirror` until upstream publishes OCI, [#83](https://github.com/truenas/truenas-csi/issues/83)), driver, StorageClasses, Talos patch, metrics |
-| `kubernetes/apps/truenas-csi/truenas-csi/app/secret.sops.yaml` | API key, currently a placeholder                                                                                                                                                   |
+| `kubernetes/apps/truenas-csi/truenas-csi/app/secret.sops.yaml` | API key                                                                                                                                                                            |
 | `.mise/config.toml`                                            | Adds `pv-migrate`                                                                                                                                                                  |
 
 ## Class mapping
@@ -36,9 +36,11 @@ keeps `nfsvers=3,noatime,nolock` and uses `nfs.rootSquash: "false"`, which
 matches the current `maproot root` share. No truenas-csi class is the default
 until the end of the migration.
 
-New volumes go under `storage/k8s/truenas-csi/iscsi` and
-`storage/k8s/truenas-csi/nfs`, apart from democratic-csi's `storage/k8s/iscsi/v`
-and `storage/k8s/nfs/v`.
+New volumes go under `storage/k8s/ceres/iscsi` and `storage/k8s/ceres/nfs`,
+apart from democratic-csi's `storage/k8s/iscsi/v` and `storage/k8s/nfs/v`. The
+parent is named after the cluster, not the driver, so the path stays accurate
+after democratic-csi is removed, and `storage/k8s/ceres` can carry the cluster's
+quota, snapshot task, and replication.
 
 Re-run the inventory before starting, since these counts are a point in time:
 
@@ -99,13 +101,25 @@ Check these upstream before starting, as some may be fixed by then.
   the driver never deletes datasets, so Sharing Admin may be enough, but this has
   not been tested here.
 - **No IPv6 iSCSI portals.** Not an issue on this network.
+- **Chart default resources, to review.** As of chart 1.4.0, `csi-controller`
+  and `csi-node` request 100m CPU and 128Mi and are limited to 200m CPU and
+  256Mi. The sidecars (`csi-provisioner`, `csi-attacher`, `csi-snapshotter`,
+  `csi-resizer`, `csi-node-driver-registrar`, `liveness-probe`) have no
+  requests, and unlike `democratic-csi`, the `truenas-csi` namespace has no
+  `LimitRange` to supply defaults. The HelmRelease leaves all of this as-is for
+  now. Once the driver has run for a while, consider:
+    - copying `kubernetes/apps/democratic-csi/limitrange.yaml` into the
+      `truenas-csi` namespace, so the sidecars get 5m CPU and 16Mi requests;
+    - overriding `controller.resources` and `node.resources` to drop the CPU
+      limits, since `mkfs.xfs` and mounts during a node drain run in `csi-node`
+      and can be throttled at 200m, and to size requests from observed usage.
 
 ## Prerequisites
 
 - [ ] TrueNAS SCALE 25.10 or later.
 - [ ] Parent datasets created on TrueNAS. The driver does not create them:
-      `storage/k8s/truenas-csi`, `storage/k8s/truenas-csi/iscsi`, and
-      `storage/k8s/truenas-csi/nfs`. Set compression on the parent if you want it
+      `storage/k8s/ceres`, `storage/k8s/ceres/iscsi`, and
+      `storage/k8s/ceres/nfs`. Set compression on the parent if you want it
       inherited, since the classes do not set `compression`.
 - [ ] A dedicated TrueNAS user with an API key (see #12 above for the role).
 - [ ] iSCSI portal listening on the address chosen above, and NFS enabled with
@@ -198,7 +212,7 @@ kubectl exec -n default tcsi-canary -- sh -c 'echo ok > /data/test && cat /data/
 kubectl exec -n default tcsi-canary -- sh -c 'mount | grep /data'     # expect xfs, noatime
 ```
 
-On TrueNAS, check that the zvol landed under `storage/k8s/truenas-csi/iscsi` with
+On TrueNAS, check that the zvol landed under `storage/k8s/ceres/iscsi` with
 the class's `volblocksize` (4K here).
 
 Repeat with `truenas-iscsi`, `truenas-iscsi-postgresql`, and `truenas-nfs` (set
@@ -490,7 +504,7 @@ cluster never has two:
 
 - `kubernetes/apps/democratic-csi/freenas-api-iscsi/app/helmrelease.yaml`:
   `defaultClass: false`
-  | `kubernetes/apps/truenas-csi/truenas-csi/app/helmrelease.yaml` | Chart source (home-operations `charts-mirror` until upstream publishes OCI, [#83](https://github.com/truenas/truenas-csi/issues/83)), driver, StorageClasses, Talos patch, metrics |
+- `kubernetes/apps/truenas-csi/truenas-csi/app/helmrelease.yaml`:
   `isDefault: true` on `truenas-iscsi`
 
 ```bash

@@ -55,7 +55,7 @@ spec:
           - noatime
         parameters: &iscsiParameters
           protocol: iscsi
-          datasetPath: k8s/truenas-csi/iscsi
+          datasetPath: k8s/ceres/iscsi
           csi.storage.k8s.io/fstype: xfs
           volblocksize: 16K
           iscsi.blocksize: "4096"
@@ -84,5 +84,5 @@ spec:
           - nolock
         parameters:
           protocol: nfs
-          datasetPath: k8s/truenas-csi/nfs
+          datasetPath: k8s/ceres/nfs
           nfs.rootSquash: "false"
