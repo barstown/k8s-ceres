@@ -8,10 +8,9 @@ spec:
   chart:
     kind: OCIRepository
     spec:
-      url: oci://ghcr.io/democratic-csi/charts/snapshot-controller
+      url: oci://ghcr.io/piraeusdatastore/helm-charts/snapshot-controller
       ref:
-        tag: 0.3.0
+        tag: 5.4.1
   interval: 1h
   values:
-    controller:
-      verbosityLevel: 2
+    keepCRDs: true
