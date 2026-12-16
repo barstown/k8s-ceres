@@ -16,3 +16,4 @@ resources:
   - ./spegel/ks.yaml
   - ./descheduler/ks.yaml
   - ./multus/ks.yaml
+  - ./snapshot-controller/ks.yaml

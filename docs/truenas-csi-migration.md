@@ -124,7 +124,7 @@ Check these upstream before starting, as some may be fixed by then.
 - [ ] A dedicated TrueNAS user with an API key (see #12 above for the role).
 - [ ] iSCSI portal listening on the address chosen above, and NFS enabled with
       NFSv3.
-- [ ] `snapshot-controller` running. It lives in the `democratic-csi` namespace,
+- [ ] `snapshot-controller` running. It lives in the `kube-system` namespace,
       and `ks.yaml` depends on it.
 - [ ] `mise install`, for `pv-migrate`.
 - [ ] `kubectl cnpg` plugin installed, for step 7.
@@ -523,9 +523,9 @@ kubectl get pv -o json | jq -r '.items[]
 
 Only `Released` PVs you have not cleaned up yet should be listed. Then:
 
-1. Move `snapshot-controller` out of the `democratic-csi` namespace, for example
-   to `kube-system`, and update `dependsOn` in
-   `kubernetes/apps/truenas-csi/truenas-csi/ks.yaml`. truenas-csi still needs it.
+1. Leave `snapshot-controller` in place. It lives in `kube-system`, ships the
+   VolumeSnapshot CRDs that truenas-csi's `csi-snapshotter` sidecar watches, and
+   `kubernetes/apps/truenas-csi/truenas-csi/ks.yaml` depends on it.
 2. Remove the four `freenas-api-*` entries from
    `kubernetes/apps/democratic-csi/kustomization.yaml`, then the directories.
 3. The namespace has `prune: disabled`, so delete it by hand once empty.

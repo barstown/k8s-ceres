@@ -6,7 +6,7 @@ metadata:
   name: snapshot-controller
 spec:
   interval: 1h
-  path: ./kubernetes/apps/democratic-csi/snapshot-controller/app
+  path: ./kubernetes/apps/kube-system/snapshot-controller/app
   postBuild:
     substituteFrom:
       - name: cluster-secrets
@@ -16,5 +16,5 @@ spec:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: democratic-csi
+  targetNamespace: kube-system
   wait: false
