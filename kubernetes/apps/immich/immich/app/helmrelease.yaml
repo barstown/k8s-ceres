@@ -37,7 +37,8 @@ spec:
         containers:
           main:
             env:
-              IMMICH_MACHINE_LEARNING_URL: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
+              IMMICH_MACHINE_LEARNING_URL: null # v4 deprecates IMMICH_MACHINE_LEARNING_URL; null drops the chart default.
+              IMMICH_CONFIG_MACHINE_LEARNING_URLS: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
               REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
               TZ: America/New_York
             securityContext:
@@ -158,6 +159,8 @@ spec:
                 - identifier: main
                   port: *server-port
       persistence:
+        cache:
+          type: emptyDir
         media:
           type: persistentVolumeClaim
           existingClaim: "{{ .Release.Name }}-media"
