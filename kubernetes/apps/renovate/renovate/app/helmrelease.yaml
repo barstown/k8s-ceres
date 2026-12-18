@@ -10,7 +10,7 @@ spec:
     spec:
       url: oci://ghcr.io/renovatebot/charts/renovate
       ref:
-        tag: 47.38.1
+        tag: 47.38.2
   interval: 1h
   values:
     env:
