@@ -10,7 +10,7 @@ spec:
     spec:
       url: oci://ghcr.io/immich-app/immich-charts/immich
       ref:
-        tag: 0.13.4
+        tag: 0.14.0
   # The chart's values.schema.json $refs the bjw-s common schema by URL, and
   # helm-controller no longer resolves external $refs. Remove once the chart
   # bundles that schema locally.
