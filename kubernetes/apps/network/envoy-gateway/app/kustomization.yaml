@@ -7,6 +7,7 @@ resources:
   - ./envoy.yaml
   - ./helmrelease.yaml
   - ./podmonitor.yaml
+  - ./proxies/harmony.yaml
   - ./proxies/hass.yaml
   - ./proxies/pulse.yaml
   - ./rbac/crowdsec.yaml
