@@ -30,8 +30,6 @@ spec:
         containers:
           main:
             env:
-              IMMICH_CONFIG_MACHINE_LEARNING_URLS: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
-              REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
               TZ: America/New_York
             securityContext:
               allowPrivilegeEscalation: false
@@ -85,13 +83,7 @@ spec:
         data:
           enabled: true
           type: emptyDir
-          # Optional: to keep job queues persistent, replace `type: emptyDir` above with:
-          #   type: persistentVolumeClaim
-          #   size: 1Gi
-          #   accessMode: ReadWriteOnce
-          #   # storageClass: your-class
     server:
-      enabled: true
       controllers:
         main:
           containers:
@@ -100,7 +92,6 @@ spec:
                 repository: ghcr.io/immich-app/immich-server
                 tag: v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
               env:
-                IMMICH_PORT: &server-port 2283
                 DB_USERNAME:
                   valueFrom:
                     secretKeyRef:
@@ -134,11 +125,6 @@ spec:
               runAsGroup: 65534
               runAsNonRoot: true
               runAsUser: 65534
-      service:
-        main:
-          ports:
-            http:
-              port: *server-port
       route:
         internal:
           hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
@@ -146,10 +132,6 @@ spec:
             - name: envoy-internal
               namespace: network
               sectionName: https
-          rules:
-            - backendRefs:
-                - identifier: main
-                  port: *server-port
       persistence:
         cache:
           type: emptyDir
@@ -166,7 +148,6 @@ spec:
                 - path: /photos-shared
                   subPath: pictures/shared
     machine-learning:
-      enabled: true
       controllers:
         main:
           strategy: Recreate
@@ -178,10 +159,6 @@ spec:
               image:
                 repository: ghcr.io/immich-app/immich-machine-learning
                 tag: v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
-              env:
-                HF_XET_CACHE: /cache/huggingface-xet
-                MPLCONFIGDIR: /cache/matplotlib-config
-                TRANSFORMERS_CACHE: /cache
               resources:
                 requests:
                   cpu: 10m
