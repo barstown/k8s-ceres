@@ -1,8 +1,9 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/siderolabs/talos/release-1.14/pkg/machinery/config/schemas/config.schema.json
-# Talos 1.14 defaults to running kubelet and pods in a sandboxed PID/mount
-# namespace, which breaks workloads that rely on hostPID or host mounts
-# (node-exporter, GPU plugins, in-tree iSCSI). Set to true to opt in; on
-# encrypted disks expect a second reboot the first time it is enabled.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/siderolabs/talos/release-1.15/pkg/machinery/config/schemas/config.schema.json
+# Workload isolation (Talos 1.14+) runs kubelet and pods in a sandboxed
+# PID/mount namespace, which breaks workloads that rely on hostPID or host
+# mounts (node-exporter, GPU plugins, in-tree iSCSI), so it is kept off here.
+# Set to true to enable it; on encrypted disks expect a second reboot the
+# first time it is enabled.
 apiVersion: v1alpha1
 kind: SecurityProfileConfig
 workloadIsolation: false
