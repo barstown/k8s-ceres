@@ -1,6 +1,8 @@
 # Day-2 apply/upgrade tasks rely on topf's built-in diff-and-confirm prompt,
 # so they are interactive; only the destructive reset tasks disable it in
 # favour of mise's own confirmation. Node names complete from topf.yaml.
+# topf >= 0.7 shuts nodes down after a reset unless --reboot=true is passed;
+# the reset tasks reboot so nodes come back up in maintenance mode.
 
 [tasks.apply]
 description = "Apply Talos config to all nodes (shows a diff and asks first)"
@@ -34,7 +36,7 @@ run = "topf render"
 [tasks.reset]
 description = "Reset all nodes back to maintenance mode (DESTRUCTIVE)"
 confirm = { message = "This will destroy your cluster and reset all nodes to maintenance mode, continue?", default = "no" }
-run = "topf reset --confirm=false"
+run = "topf reset --reboot=true --confirm=false"
 
 [tasks.reset-node]
 description = "Reset a single node back to maintenance mode (DESTRUCTIVE)"
@@ -43,7 +45,7 @@ arg "<node>" help="Node name from topf.yaml"
 complete "node" run="yq '.nodes[].host' \"$(git rev-parse --show-toplevel)/talos/topf.yaml\""
 '''
 confirm = { message = "This will reset node {{ usage.node }} to maintenance mode, continue?", default = "no" }
-run = 'topf reset --nodes-filter "^${usage_node}$" --confirm=false'
+run = 'topf reset --nodes-filter "^${usage_node}$" --reboot=true --confirm=false'
 
 # topf intentionally does not manage Kubernetes upgrades
 [tasks.upgrade-k8s]
