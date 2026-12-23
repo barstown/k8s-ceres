@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/siderolabs/talos/release-1.14/pkg/machinery/config/schemas/config.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/siderolabs/talos/release-1.15/pkg/machinery/config/schemas/config.schema.json
 # Grants system-upgrade namespace access to the Talos API: tuppr (os:admin)
 # for Talos and Kubernetes upgrades, talos-backup (os:etcd:backup) for etcd
 # snapshots.
