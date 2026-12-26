@@ -191,7 +191,7 @@ spec:
         storage:
           volumeClaimTemplate:
             spec:
-              storageClassName: freenas-api-iscsi
+              storageClassName: truenas-iscsi
               resources:
                 requests:
                   storage: 1Gi
