@@ -69,5 +69,5 @@ spec:
       persistence:
         cache:
           enabled: true
-          storageClass: "freenas-api-iscsi"
+          storageClass: "truenas-iscsi"
           storageSize: "10Gi"
