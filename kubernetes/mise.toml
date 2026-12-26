@@ -152,3 +152,59 @@ run = '''
 if [[ "${usage_target}" == */* ]]; then flag=--range; else flag=--ip; fi
 kubecolor -n crowdsec exec deploy/crowdsec-lapi -- cscli decisions delete "$flag" "${usage_target}"
 '''
+
+# Moving an app's PVCs to another StorageClass, as in step 5 of
+# docs/truenas-csi-migration.md: pvc:migrate stops the app and copies the data,
+# then change the class in git and merge, then pvc:finish resumes Flux. State
+# and the original PVC manifests are kept in .private/pvc-migrate/<namespace>/.
+
+[tasks."pvc:migrate"]
+description = "Stop an app and copy its PVCs to a new StorageClass"
+raw = true
+usage = '''
+arg "<namespace>" help="Namespace of the PVCs"
+arg "<pvc>..." var=#true help="PVCs to move. Move every PVC the app uses together."
+flag "--storage-class <class>" default="truenas-iscsi" help="StorageClass to move to"
+flag "-y --yes" help="Skip the confirmation prompt"
+complete "namespace" run="kubectl get ns -o name | cut -d/ -f2"
+'''
+run = 'bash "{{config_root}}/scripts/pvc-migrate.sh" migrate'
+
+[tasks."pvc:copy"]
+description = "Retry the data copy of a pvc:migrate that failed while copying"
+usage = '''
+arg "<namespace>" help="Namespace being migrated"
+complete "namespace" run="ls \"$(git rev-parse --show-toplevel)/.private/pvc-migrate\" | grep -v '\\.done-'"
+'''
+run = 'bash "{{config_root}}/scripts/pvc-migrate.sh" copy'
+
+[tasks."pvc:finish"]
+description = "Resume Flux and restart the app after the class change is merged (or reverted)"
+raw = true
+usage = '''
+arg "<namespace>" help="Namespace being migrated"
+flag "-y --yes" help="Skip the confirmation prompt"
+complete "namespace" run="ls \"$(git rev-parse --show-toplevel)/.private/pvc-migrate\" | grep -v '\\.done-'"
+'''
+run = 'bash "{{config_root}}/scripts/pvc-migrate.sh" finish'
+
+[tasks."pvc:rollback"]
+description = "Put a migrated app's PVCs back on their original volumes"
+raw = true
+usage = '''
+arg "<namespace>" help="Namespace being migrated"
+flag "-y --yes" help="Skip the confirmation prompt"
+complete "namespace" run="ls \"$(git rev-parse --show-toplevel)/.private/pvc-migrate\" | grep -v '\\.done-'"
+'''
+run = 'bash "{{config_root}}/scripts/pvc-migrate.sh" rollback'
+
+[tasks."pvc:cleanup"]
+description = "Delete the old volumes of a finished migration"
+raw = true
+usage = '''
+arg "<namespace>" help="Namespace being migrated"
+flag "--keep-volumes" help="Delete only the PV objects and leave the zvols on the storage server"
+flag "-y --yes" help="Skip the confirmation prompt"
+complete "namespace" run="ls \"$(git rev-parse --show-toplevel)/.private/pvc-migrate\" | grep -v '\\.done-'"
+'''
+run = 'bash "{{config_root}}/scripts/pvc-migrate.sh" cleanup'
