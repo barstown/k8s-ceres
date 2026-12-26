@@ -5,8 +5,9 @@ How to replace the four democratic-csi `freenas-api-*` drivers with a single
 existing volumes onto it.
 
 democratic-csi's `freenas-api` driver reads `zfs.zvolBlocksize` from the
-deployment config only, so each tuned class needs its own deployment. truenas-csi
-takes tuning per StorageClass, so one release serves all of them.
+deployment config only, so each tuned class needed its own deployment. truenas-csi
+replaces them with one iSCSI class and one NFS class, served by a single release
+(see [Class mapping](#class-mapping)).
 
 Volumes cannot be handed from one CSI driver to the other. Every volume is
 **copied** to a new PV, so each workload has a short outage while its data moves.
@@ -39,21 +40,37 @@ moved, and the rollback in step 5 depends on it.
 
 ## Class mapping
 
-| democratic-csi class           | truenas-csi class           | volblocksize | PVCs (2026-12-25) |
-| ------------------------------ | --------------------------- | ------------ | ----------------- |
-| `freenas-api-iscsi` (default)  | `truenas-iscsi`             | 16K          | 35 (8 CNPG)       |
-| `freenas-api-iscsi-postgresql` | `truenas-iscsi-postgresql`  | 8K           | 4 (all CNPG)      |
-| `freenas-api-iscsi-sqlite`     | `truenas-iscsi-sqlite`      | 4K           | 7                 |
-| `freenas-api-nfs`              | `truenas-nfs`               | n/a          | 1                 |
-| none                           | `truenas-iscsi-sqlite-ext4` | 4K           | 0                 |
+| democratic-csi class (volblocksize) | truenas-csi class (volblocksize) | PVCs (2026-12-25) |
+| ----------------------------------- | -------------------------------- | ----------------- |
+| `freenas-api-iscsi` (default, 16K)  | `truenas-iscsi` (16K)            | 35 (8 CNPG)       |
+| `freenas-api-iscsi-postgresql` (8K) | `truenas-iscsi` (16K)            | 4 (all CNPG)      |
+| `freenas-api-iscsi-sqlite` (4K)     | `truenas-iscsi` (16K)            | 7                 |
+| `freenas-api-nfs`                   | `truenas-nfs`                    | 1                 |
 
 The 10 static NFS PVCs (no class) never belonged to democratic-csi and are out of
-scope. `truenas-iscsi-sqlite-ext4` has no democratic-csi equivalent and is only
-for new volumes that need ext4.
+scope.
 
-The iSCSI classes keep the current behaviour: xfs (ext4 for the `-ext4` class),
-`noatime`, thin zvols (`sparse`), 4096-byte extents, `Retain`, and online
-expansion. `truenas-nfs` keeps `nfsvers=3,noatime,nolock` and uses
+The PostgreSQL and SQLite classes are not carried over. On this pool (three
+mirror vdevs with a mirrored SLOG) a 4K/16K fio comparison on truenas-csi, run
+2026-12-25, measured:
+
+| Test (4K I/O)                         | 4K volblocksize | 16K volblocksize |
+| ------------------------------------- | --------------- | ---------------- |
+| Random write + `fsync`, queue depth 1 | 613 IOPS        | 604 IOPS         |
+| Random write, queue depth 16          | 14.8k IOPS      | 18.9k IOPS       |
+| Random 70/30 read/write, depth 16     | 12.4k / 5.3k    | 12.0k / 5.1k     |
+| Random read, queue depth 16           | 20.6k IOPS      | 19.1k IOPS       |
+
+The `fsync` case, which is how SQLite commits, is a tie, and 16K has the lower
+tail latency under queued writes. The 4K zvols also compress at 1.00x, against
+roughly 2-4x for the database volumes at 16K. The 8K PostgreSQL zvols compress at
+1.18-1.28x. The busiest iSCSI volume averaged about 13 write IOPS over a week.
+
+Moving from 4K or 8K to 16K needs nothing extra: pv-migrate copies files, and
+CNPG rebuilds instances from the primary.
+
+`truenas-iscsi` keeps the current behaviour: xfs, `noatime`, thin zvols
+(`sparse`), 4096-byte extents, `Retain`, and online expansion. `truenas-nfs` keeps `nfsvers=3,noatime,nolock` and uses
 `nfs.rootSquash: "false"`, which matches the current `maproot root` share. No
 truenas-csi class is the default until step 8.
 
@@ -248,7 +265,7 @@ metadata:
     namespace: default
 spec:
     accessModes: ["ReadWriteOnce"]
-    storageClassName: truenas-iscsi-sqlite
+    storageClassName: truenas-iscsi
     resources:
         requests:
             storage: 1Gi
@@ -291,9 +308,9 @@ kubectl exec -n default tcsi-canary -- sh -c 'mount | grep /data'     # expect x
 ```
 
 On TrueNAS, check that the zvol landed under `storage/k8s/ceres/iscsi` with
-the class's `volblocksize` (4K here).
+the class's `volblocksize` (16K).
 
-Repeat with `truenas-iscsi`, `truenas-iscsi-postgresql`, and `truenas-nfs` (set
+Repeat with `truenas-nfs` (set
 `accessModes: ["ReadWriteMany"]` for NFS, and expect an `nfs` mount from the new
 address).
 
@@ -367,7 +384,7 @@ Migrate one namespace at a time, moving all of its volumes together.
 ```bash
 NS=prowlarr
 PVC=prowlarr
-NEW_SC=truenas-iscsi-sqlite
+NEW_SC=truenas-iscsi
 
 flux suspend ks "$NS" -n "$NS"
 flux suspend hr "$NS" -n "$NS"
@@ -457,7 +474,7 @@ interrupted, re-running it resumes, because rsync only sends what differs.
 
 ### Point git at the new class
 
-Change `storageClass: freenas-api-iscsi-sqlite` to `storageClass: truenas-iscsi-sqlite`
+Change `storageClass: freenas-api-iscsi-sqlite` to `storageClass: truenas-iscsi`
 under the app's `persistence` in its `helmrelease.yaml`, then commit and push.
 
 The live PVC already has that class, so the Helm upgrade finds nothing to change
@@ -579,10 +596,10 @@ CNPG creates afterwards, so replacing instances moves them.
 Do these last, one cluster at a time, and `authentik` last of all, since its
 database backs forward auth for other apps. CNPG is where #86 has hit hardest.
 
-| Cluster                                           | Old class                      | New class                  | Set in                            |
-| ------------------------------------------------- | ------------------------------ | -------------------------- | --------------------------------- |
-| `audiomuse-ai`, `immich`                          | `freenas-api-iscsi-postgresql` | `truenas-iscsi-postgresql` | component default                 |
-| `authentik`, `homebox`, `lubelogger`, `semaphore` | `freenas-api-iscsi`            | `truenas-iscsi`            | `CNPG_STORAGE_CLASS` in `ks.yaml` |
+| Cluster                                           | Old class                      | New class       | Set in                            |
+| ------------------------------------------------- | ------------------------------ | --------------- | --------------------------------- |
+| `audiomuse-ai`, `immich`                          | `freenas-api-iscsi-postgresql` | `truenas-iscsi` | component default                 |
+| `authentik`, `homebox`, `lubelogger`, `semaphore` | `freenas-api-iscsi`            | `truenas-iscsi` | `CNPG_STORAGE_CLASS` in `ks.yaml` |
 
 All six run two instances, so each has no replica while a clone runs.
 
@@ -613,13 +630,14 @@ All six run two instances, so each has no replica while a clone runs.
     - `authentik`, `homebox`, `lubelogger`, `semaphore`: change
       `CNPG_STORAGE_CLASS` under `postBuild.substitute` in the app's `ks.yaml`
       from `freenas-api-iscsi` to `truenas-iscsi`.
-    - `audiomuse-ai`, `immich`: add `CNPG_STORAGE_CLASS: truenas-iscsi-postgresql`
-      there, since they use the default today.
+    - `audiomuse-ai`, `immich`: add `CNPG_STORAGE_CLASS: truenas-iscsi` there,
+      since they use the default today. Move `audiomuse-ai` first: it is the
+      first database to leave the 8K class, and `immich` is still on 8K to
+      compare its query latency against.
 
     Once all six have moved, change the default in
-    `kubernetes/components/cnpg/cluster.yaml` to `truenas-iscsi-postgresql` and
-    drop the variable from `audiomuse-ai` and `immich`. The other four keep it,
-    because they use `truenas-iscsi`. If Flux reports that the CNPG webhook
+    `kubernetes/components/cnpg/cluster.yaml` to `truenas-iscsi` and drop the
+    variable from all six `ks.yaml` files. If Flux reports that the CNPG webhook
     rejected the change, stop and check the CNPG docs for the installed version
     (1.31.0).
 
