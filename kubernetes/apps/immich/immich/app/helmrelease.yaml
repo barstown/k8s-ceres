@@ -168,7 +168,7 @@ spec:
           accessMode: ReadWriteOnce
           enabled: true
           size: 10Gi
-          storageClass: freenas-api-iscsi
+          storageClass: truenas-iscsi
           type: persistentVolumeClaim
         tmp:
           type: emptyDir

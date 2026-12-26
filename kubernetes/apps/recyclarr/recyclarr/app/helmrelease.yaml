@@ -61,7 +61,7 @@ spec:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
         size: 5Gi
-        storageClass: freenas-api-iscsi
+        storageClass: truenas-iscsi
       config-file:
         type: configMap
         name: recyclarr-configmap
