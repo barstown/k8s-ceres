@@ -28,8 +28,8 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: victoria-logs
-            app.kubernetes.io/name: victoria-logs-single
+            k8s:io.kubernetes.pod.namespace: victoria-metrics
+            app.kubernetes.io/name: vlsingle
       toPorts:
         - ports:
             - port: "9428"

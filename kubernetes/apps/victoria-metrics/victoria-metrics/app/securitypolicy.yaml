@@ -15,6 +15,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: vmalertmanager-victoria-metrics
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: vlsingle-victoria-metrics
   extAuth:
     headersToExtAuth:
       - cookie

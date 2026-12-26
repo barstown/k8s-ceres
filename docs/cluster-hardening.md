@@ -92,11 +92,28 @@ Not done, with running pods (4):
 | Namespace | Workloads | Notes |
 | --- | --- | --- |
 | `network` | Envoy Gateway, cloudflare-tunnel, external-dns | Reaches every backend; edge traffic from outside |
-| `victoria-metrics` | operator, vmagent, vmsingle, vmalert, Alertmanager, vmauth | vmagent scrapes all namespaces and nodes; Alertmanager must accept `silence-operator` on 9093 |
+| `victoria-metrics` | operator, vmagent, vmsingle, vmalert, Alertmanager, vmauth, VictoriaLogs (vlsingle) | vmagent scrapes all namespaces and nodes; Alertmanager must accept `silence-operator` on 9093; see [VictoriaLogs Starting Point](#victorialogs-starting-point) |
 | `kube-system` | Cilium, CoreDNS, control plane and others | 19 of 32 pods use host networking; do last |
 | `democratic-csi` | CSI controller and node plugins | 12 of 19 pods use host networking |
 
 No workloads, so nothing to protect today: `mariadb-operator`, `o11y`, `prometheus-adapter`, `prometheus-operator-crds`, `truenas-csi`, `troubleshooting`. `prometheus-node-exporter` runs on host networking only, which pod policies don't cover.
+
+#### VictoriaLogs Starting Point
+
+VictoriaLogs moved from `victoria-logs` into `victoria-metrics` when it became part of victoria-metrics-k8s-stack, and it lost its policy in the move. Only the collector (`vlagent`) is left in `victoria-logs`. That namespace is privileged because the collector mounts the node's `/var/log`, and it keeps the component plus an egress rule to VictoriaLogs. When `victoria-metrics` gets its policies, start VictoriaLogs from the rules it had in `victoria-logs`:
+
+- Port 9428 (TCP) from vmauth (`app.kubernetes.io/name: vmauth`, now the chart's `vmauth-victoria-metrics-internal`) and from Grafana (`grafana` namespace, `app: grafana`).
+- Port 5514 (UDP) from the UDM Pro only (`fromCIDR: 10.0.50.1/32`). The `victoria-logs-syslog` LoadBalancer on `10.0.50.8` maps 514 to it.
+- Egress to vmalert on 8080, for the `vmalert.proxyURL` the chart sets.
+
+The component covered the rest, and a namespace policy has to add it:
+
+- Port 9428 from `vlagent` in `victoria-logs`.
+- Port 9428 from Envoy, for `vlogs.${SECRET_DOMAIN}`.
+- Port 9428 from vmagent, for metrics scraping.
+- DNS egress.
+
+Select the pod with `app.kubernetes.io/name: vlsingle`.
 
 #### Flux Uses Its Own Policies
 

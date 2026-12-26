@@ -38,16 +38,9 @@ spec:
         requests:
           cpu: 10m
           memory: 128Mi
-      securityContext: &securityContext
-        allowPrivilegeEscalation: false
-        capabilities: { drop: ["ALL"] }
-        readOnlyRootFilesystem: true
-        seccompProfile: { type: RuntimeDefault }
-      podSecurityContext: &podSecurityContext
-        fsGroup: 65534
-        runAsGroup: 65534
-        runAsNonRoot: true
-        runAsUser: 65534
+      env:
+        - name: VM_ENABLESTRICTSECURITY
+          value: "true"
     defaultDashboards:
       grafanaOperator:
         enabled: true
@@ -55,8 +48,16 @@ spec:
           allowCrossNamespaceImport: true
     syncJob:
       enabled: true
-      podSecurityContext: *podSecurityContext
-      containerSecurityContext: *securityContext
+      podSecurityContext:
+        fsGroup: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+      containerSecurityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: ["ALL"] }
+        readOnlyRootFilesystem: true
+        seccompProfile: { type: RuntimeDefault }
     defaultRules:
       rules:
         etcdMemberCommunicationSlow:
@@ -112,13 +113,68 @@ spec:
             requests:
               storage: 50Gi
           storageClassName: freenas-api-iscsi
-        useStrictSecurity: true
       route:
         enabled: true
         hostnames: ["vmsingle.${SECRET_DOMAIN}"]
         parentRefs:
           - name: envoy-internal
             namespace: network
+    vlsingle:
+      enabled: true
+      spec:
+        retentionPeriod: 90d
+        extraArgs:
+          syslog.useLocalTimestamp.udp: "true"
+        syslogSpec:
+          udpListeners:
+            - listenPort: 5514
+        serviceSpec:
+          metadata:
+            name: victoria-logs-syslog
+            annotations:
+              lbipam.cilium.io/ips: "10.0.50.8"
+          spec:
+            type: LoadBalancer
+            ports:
+              - name: syslog-udp
+                port: 514
+                protocol: UDP
+                targetPort: 5514
+        storage:
+          resources:
+            requests:
+              storage: 20Gi
+          storageClassName: truenas-iscsi
+      route:
+        enabled: true
+        hostnames: ["vlogs.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    vlagent:
+      enabled: true
+      namespaceOverride: victoria-logs
+      spec:
+        k8sCollector:
+          enabled: true
+          logsPath: /var/log/containers/
+          excludeFilter: kubernetes.container_name:=csi-proxy
+          msgFields: [message, msg, log, event, error]
+        volumes:
+          - name: varlog
+            hostPath:
+              path: /var/log
+        volumeMounts:
+          - name: varlog
+            mountPath: /var/log
+            readOnly: true
+        podMetadata:
+          labels:
+            app.ceres.io/egress-kube-apiserver: "true"
+        tolerations:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
     alertmanager:
       enabled: true
       spec:
@@ -139,23 +195,16 @@ spec:
               resources:
                 requests:
                   storage: 1Gi
-        useStrictSecurity: true
         securityContext:
-          <<: *securityContext
+          fsGroup: 65534
+          fsGroupChangePolicy: OnRootMismatch
           runAsGroup: 65534
+          runAsNonRoot: true
           runAsUser: 65534
-        initContainers:
-          - name: config-init
-            securityContext: &initSecurityContext
-              allowPrivilegeEscalation: false
-              capabilities: { drop: ["ALL"] }
-              runAsNonRoot: true
-        containers:
-          - name: alertmanager
-            securityContext: *initSecurityContext
-          - name: config-reloader
-            securityContext: *initSecurityContext
-      podSecurityContext: *podSecurityContext
+          seccompProfile: { type: RuntimeDefault }
+          allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
+          readOnlyRootFilesystem: true
       config:
         route:
           receiver: chaski
@@ -195,8 +244,6 @@ spec:
       spec:
         extraArgs:
           external.url: https://vmalert.${SECRET_DOMAIN}
-        datasource:
-          url: http://vmauth-victoria-metrics.victoria-metrics.svc.cluster.local:8427
         resources:
           requests:
             cpu: 10m
@@ -204,35 +251,24 @@ spec:
           limits:
             cpu: 200m
             memory: 500Mi
-        useStrictSecurity: true
       route:
         enabled: true
         hostnames: ["vmalert.${SECRET_DOMAIN}"]
         parentRefs:
           - name: envoy-internal
             namespace: network
-    vmauth:
-      enabled: true
-      spec:
-        extraArgs:
-          requestBufferSize: "65536"
-        unauthorizedUserAccessSpec:
-          url_map:
-            - src_paths:
-                - /api/v1/query.*
-                - /api/v1/label/.*
-              url_prefix: http://vmsingle-victoria-metrics.victoria-metrics.svc.cluster.local:8428
-            - src_paths:
-                - /select/logsql/.*
-              url_prefix: http://victoria-logs.victoria-logs.svc.cluster.local:9428
-        resources:
-          requests:
-            cpu: 10m
-            memory: 32Mi
-          limits:
-            cpu: 200m
-            memory: 300Mi
-        useStrictSecurity: true
+    internal:
+      vmauth:
+        spec:
+          extraArgs:
+            requestBufferSize: "65536"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 300Mi
     vmagent:
       enabled: true
       spec:
@@ -247,7 +283,6 @@ spec:
           limits:
             cpu: 1000m
             memory: 750Mi
-        useStrictSecurity: true
     defaultDatasources:
       grafanaOperator:
         enabled: true
@@ -268,6 +303,15 @@ spec:
             plugin: true
             # renovate: datasource=custom.grafana-plugins depName=victoriametrics-metrics-datasource
             version: 1.0.3
+      victorialogs:
+        datasources:
+          - name: VictoriaLogs
+            type: victoriametrics-logs-datasource
+            access: proxy
+            uid: VictoriaLogs
+            plugin: true
+            # renovate: datasource=custom.grafana-plugins depName=victoriametrics-logs-datasource
+            version: 0.36.1
     grafana:
       enabled: false
       forceDeployDatasource: true

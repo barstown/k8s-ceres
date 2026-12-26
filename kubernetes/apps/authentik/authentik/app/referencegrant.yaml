@@ -41,9 +41,6 @@ spec:
       namespace: victoria-metrics
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
-      namespace: victoria-logs
-    - group: gateway.envoyproxy.io
-      kind: SecurityPolicy
       namespace: zigbee2mqtt
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy

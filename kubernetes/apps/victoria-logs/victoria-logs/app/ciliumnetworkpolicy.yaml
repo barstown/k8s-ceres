@@ -3,27 +3,18 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: victoria-logs
+  name: vlagent
 spec:
-  description: LogsQL queries from vmauth and Grafana, syslog from the UDM Pro
+  description: Log shipping from vlagent to VictoriaLogs
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: victoria-logs-single
-  ingress:
-    - fromEndpoints:
+      app.kubernetes.io/name: vlagent
+  egress:
+    - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: victoria-metrics
-            app.kubernetes.io/name: vmauth
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: grafana
-            app: grafana
+            app.kubernetes.io/name: vlsingle
       toPorts:
         - ports:
             - port: "9428"
               protocol: TCP
-    - fromCIDR:
-        - 10.0.50.1/32
-      toPorts:
-        - ports:
-            - port: "5514"
-              protocol: UDP
