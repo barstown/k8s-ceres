@@ -16,8 +16,24 @@ Volumes cannot be handed from one CSI driver to the other. Every volume is
 
 truenas-csi has been deployed next to democratic-csi since 2026-12-15 (#2056):
 the controller and a node pod on all six nodes are running, and the controller
-reaches TrueNAS. No class is the default and no volume uses it yet. Steps 1 and 2
-are done. The next step is the canary (step 3).
+reaches TrueNAS. No class is the default. Steps 1 and 2 are done, and the trial
+(step 4) started with `renovate-cache` on 2026-12-26 instead of the step 3 canary.
+
+Volumes on `truenas-iscsi` as of 2026-12-26:
+
+| Volume                                       | How it moved                                                |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| `renovate/renovate-cache`                    | Started empty (#2150), the trial volume                     |
+| `victoria-metrics/vlsingle-victoria-metrics` | New volume when VictoriaLogs moved to the k8s-stack (#2158) |
+| `victoria-metrics/vmalertmanager-…-0`        | Started empty (#2160)                                       |
+| `recyclarr/recyclarr`                        | Started empty (#2160)                                       |
+| `immich/immich-machine-learning`             | Started empty (#2160)                                       |
+| `gatus-sidecar/gatus-sidecar`                | Copied with the `pvc:*` tasks (step 5)                      |
+
+Volumes that hold data worth keeping wait until the trial has been through a node
+drain and a Talos upgrade.
+
+The files involved:
 
 | Path                                                           | Purpose                                                                                                                                                                            |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -25,7 +41,9 @@ are done. The next step is the canary (step 3).
 | `kubernetes/apps/truenas-csi/truenas-csi/ks.yaml`              | Flux Kustomization, depends on `snapshot-controller` in `kube-system`                                                                                                              |
 | `kubernetes/apps/truenas-csi/truenas-csi/app/helmrelease.yaml` | Chart source (home-operations `charts-mirror` until upstream publishes OCI, [#83](https://github.com/truenas/truenas-csi/issues/83)), driver, StorageClasses, Talos patch, metrics |
 | `kubernetes/apps/truenas-csi/truenas-csi/app/secret.sops.yaml` | API key (`api-key`)                                                                                                                                                                |
+| `kubernetes/apps/truenas-csi/truenas-csi/app/podmonitor.yaml`  | Scrapes the node plugin's metrics (port 9810), which count failed `NodeStageVolume` and `NodeUnstageVolume` calls                                                                  |
 | `.mise/config.toml`                                            | Adds `pv-migrate`                                                                                                                                                                  |
+| `kubernetes/mise.toml`, `kubernetes/scripts/pvc-migrate.sh`    | The `pvc:*` tasks that automate step 5                                                                                                                                             |
 
 ## Order relative to the TrueNAS 27 upgrade
 
@@ -360,12 +378,18 @@ NFS shares on TrueNAS.
 
 ## 4. Trial
 
-Move one or two small, easily rebuilt apps first, such as `prowlarr` and
-`gatus-sidecar` (both on `freenas-api-iscsi-sqlite`), using step 5. Leave them
-for at least a week, and include a node drain and a Talos upgrade in that time,
+Move one or two small volumes whose data does not matter first. `renovate-cache`
+was the first: its CronJob attaches and detaches the volume about eight times a
+day, often on a different node, which is the path #86 breaks. Leave them for at
+least a week, and include a node drain and a Talos upgrade in that time,
 since those are the events that exercise unstage. After each, run the
 `VolumeAttachment` and `dmesg` checks from step 3 on the nodes involved. Continue
-only if nothing got stuck and no volume needed XFS recovery.
+only if nothing got stuck and no volume needed XFS recovery. This query should
+return nothing:
+
+```promql
+sum by (node, method, code) (increase(truenas_csi_grpc_requests_total{job="truenas-csi-node", code!="OK"}[1d]))
+```
 
 ## 5. Migrate an app-template volume
 
@@ -379,7 +403,58 @@ it. It stays untouched until the app is verified, which makes it the rollback.
 
 Migrate one namespace at a time, moving all of its volumes together.
 
-### Stop the workload
+### With the `pvc:*` tasks
+
+The tasks in `kubernetes/mise.toml` run the manual procedure below:
+
+```bash
+mise run //kubernetes:pvc:migrate <namespace> <pvc>...   # stop, swap claims, copy
+# change the class in git and merge
+mise run //kubernetes:pvc:finish <namespace>             # resume Flux, restart the app
+# check the app has its existing data; after it has run fine for a while:
+mise run //kubernetes:pvc:cleanup <namespace>            # delete the old claims and volumes
+```
+
+| Task           | Does                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pvc:migrate`  | Suspends the owning Kustomization and HelmRelease, stops the workloads that mount the PVCs, swaps the claims, and copies the data     |
+| `pvc:copy`     | Retries a copy that failed                                                                                                            |
+| `pvc:finish`   | Resumes the Kustomization, checks the HelmRelease values name the PVC's current class, resumes the HelmRelease, and restores replicas |
+| `pvc:rollback` | Puts the PVCs back on their original volumes from any phase. Revert the git change if it was merged, then run `pvc:finish`            |
+| `pvc:cleanup`  | Deletes the `-old` claims and the old PVs. The old driver deletes the zvols, unless `--keep-volumes` is set                           |
+
+`pvc:migrate` moves to `truenas-iscsi` unless `--storage-class` says otherwise. It
+refuses PVCs that are not `Retain`, are owned by an operator or CNPG, or are not
+managed by Flux. It suspends CronJobs and deletes finished pods that still list
+a claim, since PVC protection would otherwise block the delete. State and the
+original PVC manifests are kept in `.private/pvc-migrate/<namespace>/`, which git
+ignores, and each task checks the recorded phase before it changes anything.
+
+### Volumes that start empty
+
+A volume with nothing to keep, such as a cache, needs no copy:
+
+```bash
+flux suspend ks "$NS" -n "$NS"
+flux suspend hr "$NS" -n "$NS"
+kubectl scale deploy "$APP" -n "$NS" --replicas=0     # or suspend the CronJob
+kubectl delete pvc -n "$NS" "$PVC"
+# change the class in git and merge, then:
+flux reconcile source git flux-system -n flux-system
+flux resume ks "$NS" -n "$NS"
+flux resume hr "$NS" -n "$NS"
+```
+
+For a CronJob, also delete its finished Jobs before deleting the PVC, or PVC
+protection holds the claim until the Jobs' TTL expires. Keep the HelmRelease
+suspended until the merge: a Helm upgrade that cannot provision the new PVC rolls
+back and recreates it on the old class.
+
+### Manual procedure
+
+What the `pvc:*` tasks do, for reference or for a volume they refuse.
+
+#### Stop the workload
 
 ```bash
 NS=prowlarr
@@ -406,7 +481,7 @@ kubectl get volumeattachments -o json \
   | jq -r --arg pv "$OLD_PV" '.items[] | select(.spec.source.persistentVolumeName == $pv) | .metadata.name'
 ```
 
-### Export and recreate
+#### Export and recreate
 
 ```bash
 kubectl get pv "$OLD_PV" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}'   # must be Retain
@@ -448,7 +523,7 @@ kubectl get pvc -n "$NS"
 `$PVC-old` must be `Bound` to `$OLD_PV`, and `$PVC` must be `Bound` to a new PV
 whose `spec.csi.driver` is `csi.truenas.io`. Stop if not.
 
-### Copy
+#### Copy
 
 pv-migrate's pod runs as root with `SYS_CHROOT`, which the default `restricted`
 PodSecurity rejects. Relax the namespace to `baseline` for the copy only, and
@@ -472,7 +547,7 @@ and permissions are preserved.
 pv-migrate refuses a destination smaller than the source. If a copy is
 interrupted, re-running it resumes, because rsync only sends what differs.
 
-### Point git at the new class
+#### Point git at the new class
 
 Change `storageClass: freenas-api-iscsi-sqlite` to `storageClass: truenas-iscsi`
 under the app's `persistence` in its `helmrelease.yaml`, then commit and push.
@@ -480,7 +555,7 @@ under the app's `persistence` in its `helmrelease.yaml`, then commit and push.
 The live PVC already has that class, so the Helm upgrade finds nothing to change
 on it.
 
-### Restart
+#### Restart
 
 Remove the label only if you added it (`$PSA` was empty):
 
@@ -497,7 +572,7 @@ The Helm upgrade normally restores the replica counts. If not, restore them from
 `$NS-replicas.tsv` with `kubectl scale`. Confirm the app has its existing data,
 not a first-run screen.
 
-### Clean up
+#### Clean up
 
 After the app has run correctly for a while:
 
@@ -509,7 +584,7 @@ kubectl delete pv "$OLD_PV"
 Then delete the old zvol, its target, and its extent on TrueNAS. The zvol name
 matches `$OLD_PV` under `storage/k8s/iscsi/v`.
 
-### Rollback
+#### Rollback
 
 Before the clean-up, the old data is untouched:
 
@@ -555,7 +630,9 @@ move.
 
 `immich/immich-library-pvc` (`truenas-nfs`, 100Gi RWX) is defined in
 `kubernetes/apps/immich/immich/app/persistentvolumeclaim.yaml`, not by Helm.
-Follow step 5, with these differences:
+`pvc:migrate immich immich-library-pvc --storage-class truenas-nfs` handles it:
+it finds the `immich` Kustomization from the PVC's labels. The differences from
+other volumes:
 
 - Suspend the `immich` Kustomization before deleting the PVC, as Flux would
   recreate it on the old class.
@@ -567,9 +644,11 @@ Follow step 5, with these differences:
   the group of the whole library. Expect that start to be slow.
 - immich's CNPG cluster moves in step 7, not here.
 
-It is the largest copy, so let it run in the cluster instead of tying it to your
-terminal. `immich` sets no PodSecurity level of its own, so the `baseline` label
-from step 5 applies, and must stay until the copy completes:
+It is the largest copy. `pvc:migrate` runs pv-migrate in the foreground, so run
+it in `tmux` or `screen`. To let the copy run in the cluster instead, follow the
+manual procedure and copy with `--detach`. `immich` sets no PodSecurity level of
+its own, so the `baseline` label from step 5 applies, and must stay until the copy
+completes:
 
 ```bash
 kubectl label ns immich pod-security.kubernetes.io/enforce=baseline
@@ -581,11 +660,12 @@ pv-migrate cleanup immich-library     # after it completes
 kubectl label ns immich pod-security.kubernetes.io/enforce-
 ```
 
-### Renovate
+### CronJobs
 
-Its PVC is used by a CronJob. Suspend it first with
-`kubectl patch cronjob renovate -n renovate -p '{"spec":{"suspend":true}}'`, wait
-for any running Job to finish, and resume it at the end.
+`pvc:migrate` suspends CronJobs that mount the PVCs and `pvc:finish` restores
+them. By hand, suspend the CronJob with
+`kubectl patch cronjob <name> -n <ns> -p '{"spec":{"suspend":true}}'`, wait for any
+running Job to finish, delete the finished Jobs, and resume it at the end.
 
 ## 7. Migrate CloudNativePG clusters
 
