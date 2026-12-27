@@ -40,3 +40,13 @@ spec:
               value: "['https://ascender.${SECRET_DOMAIN}']"
             - setting: ASCENDER_URL_BASE
               value: "'https://ascender.${SECRET_DOMAIN}'"
+            - setting: LOG_AGGREGATOR_ENABLED
+              value: "True"
+            - setting: LOG_AGGREGATOR_TYPE
+              value: "'splunk'"
+            - setting: LOG_AGGREGATOR_PROTOCOL
+              value: "'https'"
+            - setting: LOG_AGGREGATOR_HOST
+              value: "'http://vlsingle-victoria-metrics.victoria-metrics.svc.cluster.local:9428/insert/splunk/services/collector/event'"
+            - setting: LOG_AGGREGATOR_LOGGERS
+              value: "['activity_stream', 'job_events', 'system_tracking', 'job_lifecycle']"
