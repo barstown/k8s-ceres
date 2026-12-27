@@ -1,0 +1,12 @@
+---
+# Patch for the Cluster from kubernetes/components/cnpg: runs on PostgreSQL 19.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: not-used
+spec:
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql-standard-trixie
+    major: 19
