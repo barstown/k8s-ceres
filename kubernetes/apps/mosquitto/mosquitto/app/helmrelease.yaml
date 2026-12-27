@@ -27,7 +27,6 @@ spec:
             args:
               - |
                 umask 077
-                cp /mosquitto/config/acl /mosquitto/auth/acl
                 cp /mosquitto/secret/mosquitto_pwd /mosquitto/auth/passwd
                 mosquitto_passwd -U /mosquitto/auth/passwd
             securityContext: &securityContext
@@ -93,7 +92,7 @@ spec:
             topic readwrite zigbee2mqtt/#
             topic readwrite homeassistant/#
           mosquitto.conf: |-
-            acl_file /mosquitto/auth/acl
+            acl_file /mosquitto/config/acl
             allow_anonymous false
             autosave_interval 60
             connection_messages false
@@ -114,15 +113,14 @@ spec:
       config-file:
         type: configMap
         identifier: config-file
+        defaultMode: 0400
+        defaultUser: 1000
         globalMounts:
+          - path: /mosquitto/config/acl
+            subPath: acl
+            readOnly: true
           - path: /mosquitto/config/mosquitto.conf
             subPath: mosquitto.conf
-        advancedMounts:
-          mosquitto:
-            init-config:
-              - path: /mosquitto/config/acl
-                subPath: acl
-                readOnly: true
       secret-file:
         type: secret
         name: mosquitto-secret
