@@ -53,6 +53,9 @@ and its `docs/upgrade/python-to-go.md`.
     - Drop the `CSRF_TRUSTED_ORIGINS` entry in `extra_settings`. The Go
       version skips Django settings, with a line in the logs.
       `ASCENDER_URL_BASE` still applies.
+    - Check that the release notes still support `LOG_AGGREGATOR_TYPE`
+      `splunk` over HTTP. The rsyslog sidecar is gone, and the web and task
+      containers ship logs themselves.
 5. Pick a quiet time. Jobs running at the cutover are lost, and everyone
    signs in again once.
 6. Take a backup through the barman plugin and wait for it to complete:
@@ -99,6 +102,33 @@ kubectl -n ascender logs deploy/ascender-operator-controller-manager -c ascender
    `ascender-task` and `ascender-jobs` network policies should still match.
    Check Hubble for drops if either fails.
 3. Look in the operator log for spec fields it now ignores, and remove them.
+4. Check that job records still reach VictoriaLogs (see
+   [External logging](#external-logging)). If not, look for drops from the
+   web and task pods in Hubble; the `ascender-logging` policy selects them by
+   `app.kubernetes.io/name`.
+
+## External logging
+
+Ascender's log aggregator sends structured records to VictoriaLogs (the
+`vlsingle` in `victoria-metrics`) over its Splunk HEC endpoint. The
+aggregator type is `splunk` because Ascender percent-encodes the query string
+of the URL, so VictoriaLogs' `_msg_field` and `_time_field` parameters cannot
+be passed that way. With the Splunk format, VictoriaLogs takes `_msg` from
+`event.message` and `_time` from `time` by default, and keeps every other
+field as `event.*`. `-splunk.streamFields` on `vlsingle` groups the records
+into streams by `event.logger_name` and `event.host`.
+
+Only the `activity_stream`, `job_events`, `system_tracking` and
+`job_lifecycle` loggers are sent. The service logs (`ascender`) also go to
+stdout, which vlagent already collects.
+
+The settings come from `extra_settings`, so they are read-only on the
+Logging settings page.
+
+```logsql
+_stream:{event.logger_name="ascender.analytics.job_lifecycle"}
+event.logger_name:"ascender.analytics.job_events" event.job_id:"<id>"
+```
 
 ## PostgreSQL maintenance
 

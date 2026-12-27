@@ -124,6 +124,7 @@ spec:
       spec:
         retentionPeriod: 90d
         extraArgs:
+          splunk.streamFields: event.logger_name,event.host
           syslog.useLocalTimestamp.udp: "true"
         syslogSpec:
           udpListeners:
