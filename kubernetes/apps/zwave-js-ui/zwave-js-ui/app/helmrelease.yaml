@@ -29,7 +29,7 @@ spec:
             env:
               TZ: America/New_York
               PORT: &port 8091
-              STORE_DIR: /config
+              STORE_DIR: &store /usr/src/app/store
               TRUST_PROXY: 10.42.0.0/16
               ZWAVE_PORT: tcp://smlight.iot.internal:8638
             envFrom:
@@ -94,9 +94,7 @@ spec:
             port: 3000
     route:
       internal:
-        hostnames:
-          - "{{ .Release.Name }}.${SECRET_DOMAIN}"
-          - "zwave.${SECRET_DOMAIN}"
+        hostnames: ["zwave.${SECRET_DOMAIN}"]
         parentRefs:
           - name: envoy-internal
             namespace: network
@@ -111,5 +109,7 @@ spec:
         accessMode: ReadWriteOnce
         size: 5Gi
         storageClass: truenas-iscsi
+        globalMounts:
+          - path: *store
       tmp:
         type: emptyDir
