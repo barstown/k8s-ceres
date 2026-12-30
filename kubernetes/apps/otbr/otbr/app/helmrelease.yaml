@@ -74,7 +74,6 @@ spec:
             "ips": ["172.16.100.6/24"],
             "mac": "6e:6d:22:47:ad:0d"
           }]
-      hostUsers: false
     service:
       app:
         ports:
