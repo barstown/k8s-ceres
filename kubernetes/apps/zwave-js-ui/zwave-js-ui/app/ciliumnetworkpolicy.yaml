@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: zwave-js-ui
+spec:
+  description: Z-Wave JS server from Home Assistant and the LAN; calls to the SMLIGHT USB passthrough
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: zwave-js-ui
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: home-assistant
+            app.kubernetes.io/name: home-assistant
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - fromCIDR:
+        - 10.0.10.0/24
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - 172.16.100.254/32 # smlight.iot.internal
+      toPorts:
+        - ports:
+            - port: "8638"
+              protocol: TCP

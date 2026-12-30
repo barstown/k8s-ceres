@@ -429,6 +429,33 @@ entries:
       group: !KeyOf home-users
       order: 0
 
+  # zwave-js-ui (home-users)
+  - model: authentik_providers_proxy.proxyprovider
+    id: zwave-js-ui-provider
+    identifiers:
+      name: Provider for zwave-js-ui
+    attrs:
+      mode: forward_single
+      external_host: https://zwave-js-ui.${SECRET_DOMAIN}
+      authorization_flow: !Find
+        - authentik_flows.flow
+        - [slug, default-provider-authorization-implicit-consent]
+      invalidation_flow: !Find
+        - authentik_flows.flow
+        - [slug, default-provider-invalidation-flow]
+  - model: authentik_core.application
+    id: zwave-js-ui
+    identifiers:
+      slug: zwave-js-ui
+    attrs:
+      name: zwave-js-ui
+      provider: !KeyOf zwave-js-ui-provider
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf zwave-js-ui
+      group: !KeyOf home-users
+      order: 0
+
   # audiomuse-ai (home-users)
   - model: authentik_providers_proxy.proxyprovider
     id: audiomuse-ai-provider
@@ -477,4 +504,5 @@ entries:
         - !KeyOf vmalertmanager-provider
         - !KeyOf vlogs-provider
         - !KeyOf zigbee2mqtt-provider
+        - !KeyOf zwave-js-ui-provider
         - !KeyOf audiomuse-ai-provider
