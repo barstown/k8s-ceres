@@ -5,7 +5,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: home-assistant
 spec:
-  description: Calls to Mosquitto, OTBR and UniFi; discovery broadcasts and multicast sent on the pod network
+  description: Calls to Mosquitto, OTBR, Matter Server and UniFi; discovery broadcasts and multicast sent on the pod network
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: home-assistant
@@ -25,6 +25,14 @@ spec:
       toPorts:
         - ports:
             - port: "8081"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: matter-server
+            app.kubernetes.io/name: matter-server
+      toPorts:
+        - ports:
+            - port: "5580"
               protocol: TCP
     - toCIDR:
         - 10.0.10.5/32 # Proxmox
