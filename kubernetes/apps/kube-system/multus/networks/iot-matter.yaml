@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/k8s.cni.cncf.io/networkattachmentdefinition_v1.json
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: iot-matter
+spec:
+  # Same as iot, plus accepting route information options from Thread border
+  # routers' RAs on net1, so the pod learns routes to Thread networks.
+  # Forwarding stays off: with it on, the kernel skips RFC 4191 reachability
+  # probing and dead border routers linger for up to 30 minutes.
+  config: |-
+    {
+      "cniVersion": "0.3.1",
+      "name": "iot-matter",
+      "plugins": [
+        {
+          "type": "macvlan",
+          "master": "bond1.100",
+          "mode": "bridge",
+          "ipam": {
+            "type": "static"
+          }
+        },
+        {
+          "type": "tuning",
+          "sysctl": {
+            "net.ipv6.conf.IFNAME.accept_ra": "1",
+            "net.ipv6.conf.IFNAME.accept_ra_rt_info_max_plen": "64"
+          }
+        }
+      ]
+    }
