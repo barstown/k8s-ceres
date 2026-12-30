@@ -5,7 +5,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: home-assistant
 spec:
-  description: Calls to Mosquitto and UniFi; discovery broadcasts and multicast sent on the pod network
+  description: Calls to Mosquitto, OTBR and UniFi; discovery broadcasts and multicast sent on the pod network
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: home-assistant
@@ -17,6 +17,14 @@ spec:
       toPorts:
         - ports:
             - port: "1883"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: otbr
+            app.kubernetes.io/name: otbr
+      toPorts:
+        - ports:
+            - port: "8081"
               protocol: TCP
     - toCIDR:
         - 10.0.10.5/32 # Proxmox
