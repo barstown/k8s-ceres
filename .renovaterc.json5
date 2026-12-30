@@ -121,6 +121,12 @@
       sourceUrl: "https://github.com/renovatebot/helm-charts",
     },
     {
+      description: "otbr-tcp tags are v<major>-<build date>",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/bnutzer/otbr-tcp"],
+      versioning: "regex:^v(?<major>\\d+)-(?<minor>\\d{8})$",
+    },
+    {
       description: "Link Kavita repository for changelogs",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/kareadita/kavita"],

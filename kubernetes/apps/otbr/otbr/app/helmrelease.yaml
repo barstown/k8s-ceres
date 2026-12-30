@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: otbr
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.5.2
+  interval: 1h
+  values:
+    controllers:
+      otbr:
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: docker.io/bnutzer/otbr-tcp
+              tag: v2-20261228@sha256:2b3a42bdf699d8a2d65b4fdd87ac2fb3136af9ab082a2ea195afb156c802f8ab
+            env:
+              TZ: America/New_York
+              RCP_HOST: 172.16.100.254 # smlight.iot.internal
+              RCP_PORT: "7638"
+              OTBR_BACKBONE_IF: net1
+              OTBR_REST_LISTEN_ADDRESS:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
+              OTBR_REST_LISTEN_PORT: &port 8081
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["wrap-ot-ctl", "state"]
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["wrap-ot-ctl", "state"]
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 24
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { add: ["NET_ADMIN", "NET_RAW"] }
+              readOnlyRootFilesystem: false
+              runAsGroup: 0
+              runAsNonRoot: false
+              runAsUser: 0
+              seccompProfile: { type: RuntimeDefault }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      annotations:
+        k8s.v1.cni.cncf.io/networks: |-
+          [{
+            "name": "iot-otbr",
+            "namespace": "kube-system",
+            "ips": ["172.16.100.6/24"],
+            "mac": "6e:6d:22:47:ad:0d"
+          }]
+      hostUsers: false
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        storageClass: freenas-api-iscsi
+        globalMounts:
+          - path: /var/lib/thread
+      tun:
+        type: hostPath
+        hostPath: /dev/net/tun
+        hostPathType: CharDevice
+        globalMounts:
+          - path: /dev/net/tun
