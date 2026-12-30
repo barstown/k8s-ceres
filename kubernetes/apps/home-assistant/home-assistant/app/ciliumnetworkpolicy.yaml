@@ -5,7 +5,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: home-assistant
 spec:
-  description: Calls to Mosquitto, OTBR, Matter Server and UniFi; discovery broadcasts and multicast sent on the pod network
+  description: Calls to Mosquitto, OTBR, Matter Server, Z-Wave JS UI and UniFi; discovery broadcasts and multicast sent on the pod network
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: home-assistant
@@ -33,6 +33,14 @@ spec:
       toPorts:
         - ports:
             - port: "5580"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: zwave-js-ui
+            app.kubernetes.io/name: zwave-js-ui
+      toPorts:
+        - ports:
+            - port: "3000"
               protocol: TCP
     - toCIDR:
         - 10.0.10.5/32 # Proxmox

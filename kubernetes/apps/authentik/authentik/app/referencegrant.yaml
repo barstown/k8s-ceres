@@ -44,6 +44,9 @@ spec:
       namespace: zigbee2mqtt
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
+      namespace: zwave-js-ui
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
       namespace: audiomuse-ai
   to:
     - group: ""
