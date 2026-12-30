@@ -436,7 +436,7 @@ entries:
       name: Provider for zwave-js-ui
     attrs:
       mode: forward_single
-      external_host: https://zwave-js-ui.${SECRET_DOMAIN}
+      external_host: https://zwave.${SECRET_DOMAIN}
       authorization_flow: !Find
         - authentik_flows.flow
         - [slug, default-provider-authorization-implicit-consent]
