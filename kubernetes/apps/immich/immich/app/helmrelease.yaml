@@ -135,6 +135,8 @@ spec:
       persistence:
         cache:
           type: emptyDir
+        tmp:
+          type: emptyDir
         media:
           type: persistentVolumeClaim
           existingClaim: "{{ .Release.Name }}-media"
