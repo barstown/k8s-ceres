@@ -10,27 +10,8 @@ spec:
     spec:
       url: oci://ghcr.io/home-operations/charts-mirror/truenas-csi
       ref:
-        tag: 1.4.0
+        tag: 1.5.0
   interval: 1h
-  postRenderers:
-    - kustomize:
-        patches:
-          - target:
-              kind: DaemonSet
-              name: truenas-csi-node
-            patch: |
-              apiVersion: apps/v1
-              kind: DaemonSet
-              metadata:
-                name: truenas-csi-node
-              spec:
-                template:
-                  spec:
-                    volumes:
-                      - name: iscsi-dir
-                        hostPath:
-                          path: /var/iscsi
-                          type: ""
   values:
     truenas:
       url: wss://10.0.50.200/api/current
