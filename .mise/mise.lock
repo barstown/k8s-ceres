@@ -1124,10 +1124,10 @@ checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37d
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools."npm:oxfmt"]]
-version = "0.84.0"
-aube = { path = "locks/npm-oxfmt/0.84.0", digest = "sha256:8a833c19a096554fca4db0b7c520ce1d9127d58c1683f53d32fcdd7acfda7885" }
+version = "0.85.0"
+aube = { path = "locks/npm-oxfmt/0.85.0", digest = "sha256:67c58bc122656872e808064b6c79fa78f5452f41f780e12ed4d0665257ae933b" }
 backend = "npm:oxfmt"
-specifiers = ["0.84.0"]
+specifiers = ["0.85.0"]
 
 [tools."npm:oxfmt".provenance]
 repository = "github.com/oxc-project/oxc"
