@@ -81,11 +81,19 @@ kind: CiliumNetworkPolicy
 metadata:
   name: egress-plex
 spec:
-  description: Plex server on the LAN for pods labelled app.ceres.io/egress-plex
+  description: Plex in the cluster and the legacy Plex server on the LAN for pods labelled app.ceres.io/egress-plex
   endpointSelector:
     matchLabels:
       app.ceres.io/egress-plex: "true"
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: plex
+            app.kubernetes.io/name: plex
+      toPorts:
+        - ports:
+            - port: "32400"
+              protocol: TCP
     - toCIDR:
         - 10.0.10.92/32
       toPorts:
