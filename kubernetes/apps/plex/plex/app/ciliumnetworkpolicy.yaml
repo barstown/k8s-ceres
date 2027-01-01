@@ -5,7 +5,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: plex
 spec:
-  description: Plex API from the *arr apps, Seerr and Tautulli; direct streaming from the LAN
+  description: Plex API from the *arr apps, Seerr and Tautulli; direct streaming from the LAN; calls to the HDHomeRun tuner
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: plex
@@ -37,4 +37,13 @@ spec:
       toPorts:
         - ports:
             - port: "32400"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - 172.16.100.247/32 # hdhomerun
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "5004"
               protocol: TCP
