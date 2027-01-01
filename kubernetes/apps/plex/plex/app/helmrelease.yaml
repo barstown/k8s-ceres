@@ -15,6 +15,7 @@ spec:
   values:
     controllers:
       plex:
+        replicas: 0
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
@@ -125,7 +126,7 @@ spec:
       config:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
-        size: 30Gi
+        size: 50Gi
         storageClass: truenas-iscsi
       media:
         type: persistentVolumeClaim
