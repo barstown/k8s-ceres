@@ -5,7 +5,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: plex
 spec:
-  description: Plex API from the *arr apps, Seerr and Tautulli; direct streaming from the LAN; calls to the HDHomeRun tuner
+  description: Plex API from the *arr apps, Seerr and Tautulli; direct streaming from the LAN; calls to the HDHomeRun tuner; connection tests to remote Plex servers; explicitly deny LAN discovery and private server addresses
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: plex
@@ -47,3 +47,35 @@ spec:
               protocol: TCP
             - port: "5004"
               protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "1"
+              endPort: 65535
+              protocol: TCP
+  egressDeny:
+    - toCIDRSet:
+        - cidr: 10.0.0.0/8
+        - cidr: 172.16.0.0/12
+        - cidr: 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "32400"
+              protocol: TCP
+    - toCIDR:
+        - 239.255.255.250/32 # ssdp
+      toPorts:
+        - ports:
+            - port: "1900"
+              protocol: UDP
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "5351" # nat-pmp
+              protocol: UDP
